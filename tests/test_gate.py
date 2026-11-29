@@ -488,3 +488,13 @@ def test_story_pictures_that_repeat_an_earlier_story():
     assert '2 picture(s)' in got[0][2] and '001.png' in got[0][2] and '005.png' not in got[0][2]
     assert '1 pair(s)' in got[1][2] and got[2][0] == '!'
     assert R.judge(names, {n: (0.85, 'o.png', 0.0) for n in names}, []) == []
+
+
+def test_us_stories_default_to_the_minimax_voice():
+    import doc
+    pick = lambda lang, genre: lang in doc.MINIMAX_VOICES and (lang not in doc.V4_LANGS or (genre == 'story' and lang in doc.STORY_MINIMAX))
+    assert pick('en', 'story') and doc.MINIMAX_VOICES['en'] == 'LS_US'      # US viewers disliked the v4 voice on stories (2026-11-29)
+    assert not pick('en', None) and not pick('de', 'story') and not pick('ja', 'story') and not pick('vi', 'story')
+    src = open(doc.__file__, encoding='utf-8').read()
+    assert "cfg.get('genre') == 'story' and cfg['language'] in STORY_MINIMAX" in src
+

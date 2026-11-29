@@ -51,6 +51,10 @@ STORY_VOICES = MINIMAX_VOICES
 # every language uses AI84 eleven_v4 with VOICES again, films and stories, never MiniMax by default (user 2026-11-16:
 # de/ja first, then "Tiếng Việt, Anh và Tây Ban Nha cho luôn elevenlabs"); a job's brief.json voice can still pick MiniMax
 V4_LANGS = set(MINIMAX_VOICES) | set(VOICES)
+# US English STORIES (/gentruyen) are read by the user's MiniMax cloned voice LS_US again (user 2026-11-29: "Khán giả US họ chê giọng này.
+# Bên truyện cho lại giọng minimax us mặc định đi"; the eleven_v4 voice Brian had read the stories since 2026-11-16). Archival films and
+# the other story languages stay on eleven_v4; a job's brief.json voice still wins.
+STORY_MINIMAX = {'en'}
 MINIMAX_LANG = {'vi': 'Vietnamese', 'en': 'English', 'de': 'German', 'es': 'Spanish', 'fr': 'French', 'ja': 'Japanese'}
 EDGE_DB = -40.0          # clip head/tail must be quieter than this after trimming
 TRIM_DB = -42.0          # speech onset/offset threshold (10 ms RMS)
@@ -199,7 +203,7 @@ def ingest(folder, story=False, only=None):
             cfg['voice']['language_code'] = cfg['voice'].get('language_code') or cfg['language']
             # German and Japanese (films AND stories) use AI84 eleven_v4 (Robert Ranger / Koichi Yashiro): MiniMax LS_ĐỨC read a
             # third of the years as 'eintausendneunhundert...' (Stalingrad, user 2026-11-16 "v4 cả đi + cho cả nhật")
-            mm_ok = cfg['language'] in MINIMAX_VOICES and cfg['language'] not in V4_LANGS
+            mm_ok = cfg['language'] in MINIMAX_VOICES and (cfg['language'] not in V4_LANGS or (cfg.get('genre') == 'story' and cfg['language'] in STORY_MINIMAX))
             if cfg['voice'].get('provider', 'ai84') == 'ai84' and not cfg['voice'].get('voice_id') and mm_ok:
                 cfg['voice'].update(provider='minimax', voice_name=MINIMAX_VOICES[cfg['language']], model='speech-2.6-hd',
                                     chunked=True, chunk_chars=9500, audio_tags=False)
