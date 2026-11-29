@@ -17,8 +17,9 @@ Measure: CLIP image embedding (openai/clip-vit-base-patch32), cosine similarity.
 CLIP alone calls two tank pictures the same when they only share the subject (story 14, second round: a tank seen from the
 front on snow against one in smoke on bare earth, 0.97). So a pair is the same picture when CLIP says >= 0.95 AND the
 arrangement in the frame is the same (grey 32x18 correlation >= 0.45: the 13 pairs that looked like one picture had
-0.50-0.94, the different framings of one subject had 0.36 and less), or when CLIP says >= 0.975. A pair CLIP calls the
-same with another arrangement is counted as the same subject (!), not refused.
+0.50-0.94, the different framings of one subject had 0.36 and less), or when CLIP says >= 0.975. That softer rule lasted one story: the user's measure is what a platform would call a repeat, and four "hand writing in a
+notebook" pictures of story 15 were exactly that. Since 2026-11-29 CLIP >= 0.95 alone refuses the picture; the layout
+value is printed so the remake knows whether subject or framing has to change most.
 Needs a Python with torch and transformers (the one Whisper uses); the script starts itself there. The index
 (stories/image-index/) is filled once (about 4 minutes for 33,000 pictures) and then only gets the new files.
 
@@ -110,7 +111,10 @@ def layout(a, b):
 
 
 def again(sim, lay):
-    return sim >= SURE or (sim >= SAME and lay >= LAYOUT)
+    """The same subject shown the same way (CLIP >= SAME) is a repeat, whatever the arrangement in the frame. User 2026-11-29, story 15:
+    four "hand writing in a notebook" pictures had been let through as another framing of an earlier story's picture; "thế vụ bốn ảnh cũng
+    không được, YouTube đánh giá lặp". A platform compares what a picture shows, not how it is cropped. The layout value is only reported."""
+    return sim >= SAME
 
 
 def judge(names, best, own):
@@ -125,7 +129,7 @@ def judge(names, best, own):
            'became a quiet lamp-lit alley), seen another way: the thing the sentence names in the foreground, another shot size and angle; then run scripts/imagerepeat.py again. '
            'qa/imagerepeat-*.jpg shows every pair')
     if rep:
-        out.append(('!!', f'image-repeat:{rep[0]}', f'{len(rep)} picture(s) are the same picture as one of an earlier story (same subject, same arrangement in the frame): '
+        out.append(('!!', f'image-repeat:{rep[0]}', f'{len(rep)} picture(s) show the same thing as a picture of an earlier story (similarity >= {SAME}; the second number is how alike the framing is): '
                     + ', '.join(f'{n} ({get(n)[0]:.2f}/{get(n)[2]:.2f} {Path(get(n)[1]).name})' for n in rep[:40]) + f'. {how}'))
     if twins:
         out.append(('!!', f'image-twin:{twins[0][0]}', f'{len(twins)} pair(s) inside this story are the same picture twice: ' + ', '.join(f'{a}={b}' for a, b in twins[:30]) + f'. {how}'))
