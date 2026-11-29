@@ -498,3 +498,13 @@ def test_us_stories_default_to_the_minimax_voice():
     src = open(doc.__file__, encoding='utf-8').read()
     assert "cfg.get('genre') == 'story' and cfg['language'] in STORY_MINIMAX" in src
 
+
+def test_pictures_with_one_face_several_times():
+    import faceclones as F
+    rows = [('010.png', 5, 0.54), ('011.png', 3, 0.30), ('012.png', 2, 0.47), ('013.png', 4, 0.42), ('014.png', 1, 0.0), ('015.png', 3, 0.45)]
+    got = F.judge(rows)
+    assert [f[1] for f in got] == ['picture-clones:010.png', 'picture-clones-near']
+    assert '2 picture(s)' in got[0][2] and '015.png' in got[0][2] and '012.png' not in got[0][2]
+    assert got[1][0] == '!' and '012.png' in got[1][2] and '013.png' in got[1][2] and '011.png' not in got[1][2]
+    assert F.judge([('001.png', 6, 0.33), ('002.png', 0, 0.0)]) == []
+

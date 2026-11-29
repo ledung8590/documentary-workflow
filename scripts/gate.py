@@ -567,6 +567,9 @@ def gate(job, stage, video=None, quiet=False):
                 say('  imagerepeat ...')
                 import imagerepeat   # story 14: 15 newly generated pictures were the same picture as one of an earlier story
                 finds += imagerepeat.check(d)
+                say('  faceclones ...')
+                import faceclones    # story 16, V010: five soldiers in a row with one and the same face
+                finds += faceclones.check(d)
         if stage in ('plan', 'studio'):
             finds += shared_code(state)
         if stage == 'studio':
