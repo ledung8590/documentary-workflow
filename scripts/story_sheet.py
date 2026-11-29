@@ -34,6 +34,27 @@ def font(name, size):
 
 
 ns = [n for n in numbers(spec) if (story / f'{n:03}.png').exists()]
+# What a reviewer looks for on every sheet. One list, printed with the sheets and saved next to them, so that a new kind of
+# defect the user finds joins the same check as the bad hands (user 2026-11-29: "lỗi này ngang lỗi bộ phận chân tay, phải chung nhóm kiểm").
+CHECKLIST = """DEFECT CHECK: look at every numbered picture for each of these, then read the line under it.
+BODY
+ 1. hands and limbs: 6+ fingers, fused or missing hands, 3 arms or legs, a hand from nowhere, floating parts
+ 2. faces: melted, doubled, abnormal ears, crossed or dead eyes
+ 3. merged bodies; a body cut by an object it should stand behind
+PEOPLE
+ 4. the wrong sex for the clothes: a man in a woman's headscarf, skirt or dress; a woman's head on a man's body in trousers; a
+    woman with a man's face (story 16: three village men in headscarves beside a cart; a column of men under headscarves)
+ 5. clones: several people with one and the same face, cap and pose (story 16, V010: five soldiers in a row)
+ 6. wrong age, nationality or uniform for who the line says it is; a named character who does not look like his other pictures
+THINGS
+ 7. wrong scale (a tank or truck no bigger than the man beside it); absurd or impossible vehicles and weapons
+ 8. the wrong time: postwar or modern vehicles, clothes, street lamps, signs, buildings (story 16: a 1950s lorry in 1943)
+ 9. gibberish lettering, swastikas, modern objects
+THE LINE
+10. the picture shows what its line says (a named event, vehicle, crowd or place is in the frame), not another moment
+Write one row per sheet: sheet name | the numbers with a defect and which one | "clean" only after all ten were looked for."""
+
+
 def beat_texts():
     """{k: narration of that beat}: projects/JOB/beats.json, or the _gen/beats_*.json slices while the story is still being made."""
     out = {}
@@ -60,7 +81,9 @@ if qa:   # 3x3 at 560x315: large enough to see ears, fingers and limbs (defect c
             d.rectangle((x, y, x + 70, y + 36), fill='yellow'); d.text((x + 4, y + 2), str(n), fill='black', font=f)
             d.multiline_text((x + 6, y + H + 3), '\n'.join(textwrap.wrap(texts.get(n, '(no beat text found)'), 66)[:3]), fill=(255, 235, 150), font=ft)
         sh.save(out / f'sheet_{part[0]:03}.jpg', quality=82)
-    print(f'{len(ns)} images -> {(len(ns) + 8) // 9} sheets in {out} (each picture with the words spoken over it: check the picture AND that it shows those words)')
+    (out / 'CHECKLIST.txt').write_text(CHECKLIST, encoding='utf-8')
+    print(f'{len(ns)} images -> {(len(ns) + 8) // 9} sheets in {out}')
+    print(CHECKLIST)
     sys.exit()
 bf = ROOT / 'projects' / job / 'beats.json'
 beats = {b['k']: b['text'] for b in json.loads(bf.read_text(encoding='utf-8'))} if bf.exists() else {}
