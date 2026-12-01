@@ -1015,7 +1015,16 @@ def qa(job, video, stt=False, do_run=False):
         from elevenlabs import stt as transcribe
         cfg = read(d / 'brief.json')
         if not do_run:
-            print('STT dry run: transcribing costs credits per audio minute; add --run after the user agrees')
+            # the estimate a paying dry run must print (AGENTS.md): audio minutes and the live ElevenLabs balance
+            from elevenlabs import subscription
+            dur = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(video)],
+                                 capture_output=True, text=True).stdout.strip()
+            mins = float(dur) / 60 if dur else None
+            sub = subscription() or {}
+            left = sub['limit'] - sub['used'] if sub.get('limit') is not None and sub.get('used') is not None else None
+            print(f'STT dry run: {f"{mins:.1f} min" if mins else "unknown length"} of audio for {cfg["qa"]["stt_model"]} '
+                  f'(billed per audio minute), 11labs plan {sub.get("tier")} {left if left is not None else "?"} credits left; '
+                  'spend is pre-authorized: run with --run')
         else:
             # send a small mono mp3 of the film's sound, never the video itself (film 77: a 4 GB mp4 upload timed out)
             aud = d / 'qa' / 'stt-audio.mp3'
