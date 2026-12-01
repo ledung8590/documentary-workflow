@@ -215,6 +215,7 @@ const K = {
   //   'laurel'), 'robe' (People's Court judge, hat 'robecap'), 'guardia' (Guardia Civil 1981, hat 'tricornio').
   //   since 2026-11-25 (Pershing II film): 'bdu' (US Army 1981-2005 woodland camouflage; hat 'pasgt' = Kevlar helmet with camouflage cover and
   //   swept ear guards, 'bducap' = woodland patrol cap), 'polizei' (West German police 1980s: moss-green jacket, mustard shirt; hat 'polcap').
+  //   Berlin 1989: ddrgrenze = Grenztruppen; ddrzoll = Zolluniform der Passkontrolleinheit. Use hat 'peaked'.
   //   adds it in THIS function (templates/archival kit), drawn the same way, so every later film has it.
   // Outdoor and night pictures in the paper look: fade the frame's edge into the paper so the film stays on its ground colour (lookcheck).
   // Call it last in draw(); keep light text inside x 140-1780, y 150-930.
@@ -223,6 +224,8 @@ const K = {
     [[0, 0, 125, 0, 0, 0, 125, H, 0.5], [W, 0, W - 125, 0, W - 125, 0, 125, H, 0.5], [0, 0, 0, 140, 0, 0, W, 140, 0.55], [0, H, 0, H - 140, 0, H - 140, W, 140, 0.55]].forEach(([x0, y0, x1, y1, x, y, w, h, k]) => {
       const gr = c.createLinearGradient(x0, y0, x1, y1); gr.addColorStop(0, col(1)); gr.addColorStop(k, col(1)); gr.addColorStop(1, col(0)); c.fillStyle = gr; c.fillRect(x, y, w, h); });
   },
+  // Optional portrait attributes preserve the same egg silhouette and clothing renderer.
+  // build controls width, haircut selects a silhouette, and named frames may choose a glasses shape.
   doll(c, L, x, y, h, t, o = {}) {
     const C = ({ pru: ['#141a2b', '#c0282d', '#ece6d8'], aut: ['#ece8dc', o.facing || '#8a1f2a', '#141210'], sax: ['#6b8fbf', '#1c2440', '#141210'], fra: ['#2f5fc4', '#f4f0e6', '#ece6d8'], brit: ['#b52a2c', '#ece6d8', '#22305a'], civ: ['#6a5238', '#d9cfb8', '#3a2e22'], rus: ['#34552f', '#c0282d', '#ece6d8'], dnam: ['#7a1f1a', '#1a1612', '#c9a24a'], quan: ['#1f2a5a', '#c9a24a', '#c9a24a'], dan: ['#3a3128', '#2a221a', '#5a4a38'], mar: ['#1c2440', '#c0282d', '#ece6d8'],
       lycourt: ['#704638', '#d3b89a', '#987755'], trancourt: ['#34465a', '#abbaaf', '#6d5d55'],
@@ -232,15 +235,15 @@ const K = {
       wehr: ['#5b6150', '#3d4a3a', '#1e1c18'], sov: ['#7c7550', '#6e6844', '#4a3424'], us: ['#6b6440', '#5c5636', '#4a4630'], tommy: ['#7a6a48', '#6a5c3e', '#5a4a30'], jap: ['#8a7a4a', '#7a6a40', '#5a4228'],
       navy: ['#1c2440', '#141a30', '#d8b450'], usaf: ['#3a4b6e', '#2c3a58', '#1a1c22'], astro: ['#e8e6e0', '#c9c6be', '#8a8a90'], cosmo: ['#e4e0d6', '#c0282d', '#8a8a90'], lab: ['#ecebe6', '#d8d6cf', '#3a3a40'], suit: ['#23262c', '#1a1c22', '#7a1f1a'], work: ['#4a4a52', '#3a3a40', '#2a2420'],
       union: ['#232c4a', '#1c2440', '#d8b450'], confed: ['#7d796e', '#6a665c', '#d8b450'], iraq: ['#5a5c3c', '#4c4e32', '#3a3424'], rum: ['#6e6244', '#5e5438', '#3a2c1e'],
-      ss: ['#5a5f4c', '#16120f', '#1e1c18'], frau: ['#4e463e', '#3e3832', '#2a2420'], ijn: ['#151a2a', '#0e1220', '#d8b450'], ijnrate: ['#1a2034', '#141a30', '#ece8e0'], kmrate: ['#161c2e', '#10152a', '#ece8e0'], usn: ['#8fa6c4', '#8296b2', '#232a3e'], flight: ['#5f6a4e', '#535d44', '#2a2a24'], kaiser: ['#6a6d58', '#525642', '#1e1c18'], sd: ['#666a66', '#16120f', '#16120f'], nsdap: ['#75705f', '#5e5a4c', '#1e1c18'], roman: ['#ece6d8', '#7a2a4a', '#7a2a4a'], robe: ['#9a2226', '#6a1418', '#6a1418'], guardia: ['#5a6548', '#4a543a', '#1e1c18'], bdu: ['#59603f', '#4a5236', '#26241a'], polizei: ['#46563f', '#3a4835', '#1e1c18'], poilu: ['#8296ae', '#6c7f99', '#3a3428'] }[o.side || 'pru']).slice();
-    const MOD = ['wehr', 'sov', 'us', 'tommy', 'jap', 'iraq', 'rum', 'ss', 'kaiser', 'sd', 'guardia', 'bdu', 'polizei'].includes(o.side), NEW = MOD || ['nsdap', 'roman', 'robe', 'frau', 'navy', 'suit', 'work', 'usaf', 'astro', 'cosmo', 'lab', 'union', 'confed', 'ijn', 'ijnrate', 'kmrate', 'usn', 'flight', 'poilu'].includes(o.side);
+      ss: ['#5a5f4c', '#16120f', '#1e1c18'], frau: ['#4e463e', '#3e3832', '#2a2420'], ijn: ['#151a2a', '#0e1220', '#d8b450'], ijnrate: ['#1a2034', '#141a30', '#ece8e0'], kmrate: ['#161c2e', '#10152a', '#ece8e0'], usn: ['#8fa6c4', '#8296b2', '#232a3e'], flight: ['#5f6a4e', '#535d44', '#2a2a24'], kaiser: ['#6a6d58', '#525642', '#1e1c18'], sd: ['#666a66', '#16120f', '#16120f'], nsdap: ['#75705f', '#5e5a4c', '#1e1c18'], roman: ['#ece6d8', '#7a2a4a', '#7a2a4a'], robe: ['#9a2226', '#6a1418', '#6a1418'], guardia: ['#5a6548', '#4a543a', '#1e1c18'], bdu: ['#59603f', '#4a5236', '#26241a'], bundeswehr89: ['#63654f', '#565742', '#3d4132'], polizei: ['#46563f', '#3a4835', '#1e1c18'], ddrgrenze: ['#66675d', '#555b4d', '#292b25'], ddrnva: ['#666458', '#635e4d', '#29291e'], ddrzoll: ['#59615a', '#405447', '#262c26'], poilu: ['#8296ae', '#6c7f99', '#3a3428'] }[o.side || 'pru']).slice();
+    const MOD = ['wehr', 'sov', 'us', 'tommy', 'jap', 'iraq', 'rum', 'ss', 'kaiser', 'sd', 'guardia', 'bdu', 'polizei', 'ddrgrenze', 'ddrzoll', 'ddrnva', 'bundeswehr89'].includes(o.side), NEW = MOD || ['nsdap', 'roman', 'robe', 'frau', 'navy', 'suit', 'work', 'usaf', 'astro', 'cosmo', 'lab', 'union', 'confed', 'ijn', 'ijnrate', 'kmrate', 'usn', 'flight', 'poilu'].includes(o.side);
     if (o.side === 'flight' && !o.coat) C[0] = { usaf: '#5f6a4e', pvo: '#77745e', iaf: '#6a6c4a', irq: '#646a4c', jasdf: '#5a6450' }[o.air || 'usaf'];
     if (o.whites && (o.side === 'ijn' || o.side === 'usn')) { C[0] = '#eeebe2'; C[1] = '#e2ded4'; }
     if (o.side === 'confed' && o.butternut) C[0] = '#8c7148';
     const star = (sx, sy, r, col) => { c.fillStyle = col; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.42 : r; c.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } c.closePath(); c.fill(); };
     if (o.coat) C[0] = o.coat;  // e.g. the emperor's yellow robe
     const bob = Math.sin((t || 0) * 3 + (o.bob || 0)) * 3;
-    c.save(); c.translate(x, y + bob); c.rotate(o.tilt || 0); c.scale((o.dir || 1) * h / 400, h / 400);
+    c.save(); c.translate(x, y + bob); c.rotate(o.tilt || 0); c.scale((o.dir || 1) * (o.build || 1) * h / 400, h / 400);
     c.fillStyle = 'rgba(0,0,0,0.3)'; c.beginPath(); c.ellipse(0, 4, 120, 18, 0, 0, 7); c.fill();  // ground shadow
     const egg = () => { c.beginPath(); c.moveTo(-118, -8); c.bezierCurveTo(-140, -200, -100, -400, 0, -400); c.bezierCurveTo(100, -400, 140, -200, 118, -8); c.quadraticCurveTo(0, 12, -118, -8); };
     // skin fills the whole egg, coat is clipped to the lower part
@@ -307,6 +310,20 @@ const K = {
       if (o.side === 'wehr') { c.fillStyle = '#c9ccc0'; [-1, 1].forEach(sd => c.fillRect(sd * 40 - 14, -210, 28, 7)); c.fillStyle = '#b8b8a8'; c.beginPath(); c.moveTo(-40, -150); c.lineTo(-62, -160); c.lineTo(-40, -144); c.lineTo(-18, -160); c.closePath(); c.fill(); }  // collar Litzen, breast eagle
       if (o.side === 'wehr' && o.general) [-1, 1].forEach(sd => { c.fillStyle = '#b0302a'; c.fillRect(sd * 46 - 18, -214, 36, 20); c.fillStyle = '#d8b450'; c.fillRect(sd * 46 - 12, -209, 24, 4); c.fillRect(sd * 46 - 12, -202, 24, 4); });  // Wehrmacht general: red collar patches, gold embroidery
       if (o.side === 'sd') { c.fillStyle = '#16120f'; [-1, 1].forEach(sd => c.fillRect(sd * 46 - 18, -214, 36, 20)); c.fillStyle = '#c9ccc0'; [-1, 1].forEach(sd => c.fillRect(sd * 46 - 5, -207, 10, 6)); }  // SS/SD/Gestapo officer: grey tunic, black collar patches (no runes)
+      if (o.side === 'ddrgrenze' || o.side === 'ddrzoll') {
+        c.fillStyle = C[1];
+        [-1, 1].forEach(side => {
+          c.fillRect(side * 45 - 14, -211, 28, 16);
+          c.fillRect(side * 99 - 20, -200, 40, 9);
+        });
+        if (o.side === 'ddrgrenze') {
+          c.fillStyle = '#b6b7a7';
+          [-1, 1].forEach(side => {
+            c.fillRect(side * 45 - 9, -208, 18, 3);
+            c.fillRect(side * 45 - 9, -202, 18, 3);
+          });
+        }
+      }
       if (o.side === 'sov') { c.fillStyle = '#c0282d'; [-1, 1].forEach(sd => c.fillRect(sd * 46 - 14, -212, 28, 16)); }  // collar tabs
       if (o.side === 'kaiser') { c.fillStyle = '#3e4232'; c.fillRect(-60, -214, 120, 12); c.fillStyle = '#b0302a'; c.fillRect(-60, -204, 120, 3); }  // WWI German M1915 Bluse: plain darker stand collar with thin red piping, no eagle
       if (o.side === 'jap') { c.fillStyle = '#c0282d'; [-1, 1].forEach(sd => c.fillRect(sd * 44 - 14, -212, 28, 14)); }
@@ -366,6 +383,13 @@ const K = {
       c.fillStyle = '#f4f2ec'; [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(0, -116); c.lineTo(sd * 24, -128); c.lineTo(sd * 22, -102); c.closePath(); c.fill(); });  // white bow at the knot
       c.beginPath(); c.arc(0, -115, 6, 0, 7); c.fill();
     } else if (o.side === 'suit' || o.side === 'work') {  // jacket lapels; suit: white shirt and tie
+      if (o.windowpane) {
+        c.strokeStyle = o.windowpane; c.lineWidth = 3;
+        c.beginPath();
+        for (let x = -135; x <= 135; x += 27) { c.moveTo(x, -195); c.lineTo(x, 0); }
+        for (let y = -171; y < 0; y += 32) { c.moveTo(-130, y); c.lineTo(130, y); }
+        c.stroke();
+      }
       if (o.side === 'suit') { c.fillStyle = '#ece6d8'; c.beginPath(); c.moveTo(-44, -204); c.lineTo(0, -110); c.lineTo(44, -204); c.fill(); c.fillStyle = o.tie || C[2]; c.beginPath(); c.moveTo(-9, -198); c.lineTo(9, -198); c.lineTo(13, -128); c.lineTo(0, -112); c.lineTo(-13, -128); c.closePath(); c.fill(); }
       c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 6; c.beginPath(); c.moveTo(-50, -206); c.lineTo(-6, -100); c.lineTo(-6, 0); c.moveTo(50, -206); c.lineTo(6, -100); c.stroke();
       c.fillStyle = '#16120f'; for (let i = 0; i < 2; i++) { c.beginPath(); c.arc(-24, -84 + i * 34, 5, 0, 7); c.fill(); }
@@ -417,14 +441,65 @@ const K = {
       if (o.armband === 'hj') { c.fillStyle = '#f2efe8'; c.beginPath(); c.moveTo(79, -166); c.lineTo(170, -172); c.lineTo(170, -158); c.lineTo(79, -151); c.closePath(); c.fill(); }
       if (o.armband === 'vs') { c.fillStyle = '#16120f'; for (let k = 0; k < 4; k++) c.fillRect(90 + k * 18, -164 + k * -0.6, 12, 4); }
     }
+    if (o.back) {
+      c.fillStyle = g; c.fillRect(-160, -204, 320, 226);
+      c.strokeStyle = 'rgba(15,15,15,0.30)'; c.lineWidth = 5;
+      c.beginPath(); c.moveTo(0,-199); c.lineTo(0,0); c.stroke();
+    }
     // soft shading on the right side, highlight on the left
     const sh = c.createRadialGradient(-50, -300, 20, 0, -200, 260); sh.addColorStop(0, 'rgba(255,255,255,0.18)'); sh.addColorStop(0.6, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,0.35)');
     c.fillStyle = sh; c.fillRect(-160, -420, 320, 440);
     c.restore();
     c.strokeStyle = 'rgba(0,0,0,0.55)'; c.lineWidth = 4; egg(); c.stroke();
     if (o.epaulettes) { c.fillStyle = '#e0bd5a'; [-1, 1].forEach(sd => { c.beginPath(); c.ellipse(sd * 105, -190, 34, 12, sd * 0.35, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.4)'; c.lineWidth = 2; c.stroke(); }); }
-    const hair = { grey: '#a19d96', white: '#ece8e0', dark: '#3e2c1f', bald: null }[o.hair || 'dark'];
-    if (hair && o.hat !== 'bearskin' && o.hat !== 'hussar' && o.hat !== 'flighthelmet') { c.fillStyle = hair; c.beginPath(); c.ellipse(-92, -290, 20, 40, 0.15, 0, 7); c.ellipse(92, -290, 20, 40, -0.15, 0, 7); c.fill(); if (o.hat === 'none') { c.beginPath(); c.ellipse(0, -372, 80, 34, 0, Math.PI, 0); c.fill(); } }
+    if (!o.back) {
+    const hair = { grey: '#a19d96', white: '#ece8e0', dark: '#3e2c1f', black: '#252023',
+      brown: '#654634', blond: '#a58458', auburn: '#743f30', bald: null }[o.hair || 'dark'];
+    if (hair && o.hat !== 'bearskin' && o.hat !== 'hussar' && o.hat !== 'flighthelmet') {
+      c.fillStyle = hair;
+      const cut = o.haircut;
+      const sty = { receding: [12, 35, 8, 13], swept: [19, 41, 82, 23], curls: [24, 49, 76, 33],
+        sidepart: [16, 44, 76, 24], fringe: [18, 33, 83, 34], cropped: [12, 26, 66, 17],
+        temples: [17, 43, 0, 0], long: [27, 67, 78, 27],
+        thinSweep: [19, 40, 59, 22], highSweep: [22, 46, 79, 35] }[cut] || [20, 40, 80, 34];
+      const [rx, ry, top, depth] = sty;
+      if (cut) { c.save(); egg(); c.clip(); }
+      c.beginPath(); c.ellipse(-92, -290, rx, ry, 0.15, 0, 7); c.ellipse(92, -290, rx, ry, -0.15, 0, 7); c.fill();
+      if (o.hat === 'none' && top) {
+        c.beginPath(); c.ellipse(cut === 'sidepart' ? -12 : 0, -372, top, depth, 0, Math.PI, 0); c.fill();
+        if (cut === 'swept' || cut === 'fringe' || cut === 'sidepart') {
+          const high = cut === 'fringe' ? -340 : -351;
+          c.beginPath(); c.moveTo(-72, -375); c.quadraticCurveTo(2, high, 70, -370);
+          c.lineTo(68, -387); c.lineTo(-70, -387); c.closePath(); c.fill();
+        }
+        if (cut === 'thinSweep' || cut === 'highSweep') {
+          const high = cut === 'highSweep';
+          c.beginPath();
+          c.moveTo(-77, -355); c.bezierCurveTo(-62, -405, 40, -418, 74, -357);
+          c.bezierCurveTo(37, high ? -378 : -390, -4, high ? -334 : -361, -77, -355);
+          c.fill();
+          c.strokeStyle = high ? '#aaa59b' : '#7b776f'; c.lineWidth = 2.4;
+          c.beginPath();
+          for (let i = 0; i < 3; i++) {
+            const y = -365 - 5*i;
+            c.moveTo(-57 + 6*i, y); c.quadraticCurveTo(-4, y-21, 47 - 4*i, y-11);
+          }
+          c.stroke();
+        }
+        if (cut === 'curls') {
+          for (let j = -2; j <= 2; j++) {
+            c.beginPath(); c.ellipse(j * 31, -368 - (2 - Math.abs(j)) * 5, 21, 20, 0, 0, 7); c.fill();
+          }
+        }
+      }
+      if (cut) c.restore();
+    }
+    if (o.foreheadMark) {
+      c.fillStyle = '#9f5651';
+      c.beginPath(); c.moveTo(4, -380); c.quadraticCurveTo(25, -392, 38, -380);
+      c.quadraticCurveTo(36, -367, 25, -369); c.lineTo(18, -357);
+      c.quadraticCurveTo(7, -352, 3, -365); c.closePath(); c.fill();
+    }
     if (o.moustache) { c.fillStyle = hair || '#3e2c1f'; c.beginPath(); c.ellipse(-18, -246, 22, 7, 0.25, 0, 7); c.ellipse(18, -246, 22, 7, -0.25, 0, 7); c.fill(); }
     // face: dot eyes and one stroke
     c.fillStyle = '#16120f'; c.strokeStyle = '#16120f'; c.lineWidth = 5; const f = o.face || 'calm';
@@ -436,10 +511,29 @@ const K = {
     else if (f === 'smile') { c.beginPath(); c.arc(0, -266, 16, 0.25, Math.PI - 0.25); c.stroke(); }
     else if (f !== 'dead') { c.beginPath(); c.moveTo(-11, -258); c.lineTo(11, -258); c.stroke(); }
     if (o.eyepatch) { const ex = o.eyepatch === 'right' ? -30 : 30; c.strokeStyle = '#16120f'; c.lineWidth = 5; c.beginPath(); c.moveTo(-88, -322); c.lineTo(ex, -296); c.lineTo(96, -306); c.stroke(); c.fillStyle = '#16120f'; c.beginPath(); c.ellipse(ex, -290, 22, 20, 0, 0, 7); c.fill(); }  // black eye patch, the doll's left eye by default (viewer's right): Stauffenberg
-    if (o.glasses) { c.strokeStyle = '#2a2420'; c.lineWidth = 4; [-30, 30].forEach(gx => { c.beginPath(); c.arc(gx, -290, 20, 0, 7); c.stroke(); }); c.beginPath(); c.moveTo(-10, -290); c.lineTo(10, -290); c.stroke(); }
+    if (o.glasses) {
+      const style = o.glasses;
+      const broad = style === 'square' || style === 'browline';
+      c.strokeStyle = '#2a2420'; c.lineWidth = style === 'wire' ? 3 : 4;
+      for (const gx of [-30, 30]) {
+        c.beginPath();
+        if (broad) c.roundRect(gx - 24, -307, 48, 34, 6);
+        else c.ellipse(gx, -290, 20, style === 'oval' ? 15 : 20, 0, 0, 7);
+        c.stroke();
+        if (style === 'browline') c.fillRect(gx - 22, -311, 44, 6);
+      }
+      c.beginPath(); c.moveTo(broad ? -6 : -10, -290); c.lineTo(broad ? 6 : 10, -290); c.stroke();
+    }
     if (o.toothbrush) { c.fillStyle = '#16120f'; c.fillRect(-11, -272, 22, 9); }
     if (o.emptySleeve) { c.fillStyle = 'rgba(0,0,0,0.28)'; c.beginPath(); c.moveTo(-116, -190); c.quadraticCurveTo(-136, -120, -120, -70); c.lineTo(-84, -92); c.quadraticCurveTo(-92, -140, -88, -186); c.closePath(); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 3; c.stroke(); c.fillStyle = '#c9ccd0'; c.fillRect(-104, -92, 14, 4); }  // folded, pinned right sleeve (viewer's left)
     // hats: dark felt with a light rim stroke so they read on dark backgrounds
+    } else {
+      c.save(); egg(); c.clip();
+      c.fillStyle = '#514a41';
+      c.beginPath(); c.moveTo(-115,-419); c.lineTo(115,-419); c.lineTo(105,-286);
+      c.quadraticCurveTo(0,-244,-105,-286); c.closePath(); c.fill();
+      c.restore();
+    }
     const hat = o.hat || 'shako', rim = () => { c.strokeStyle = 'rgba(210,205,195,0.55)'; c.lineWidth = 3; c.stroke(); };
     const felt = (x0, y0, x1, y1) => { const hg = c.createLinearGradient(x0, y0, x1, y1); hg.addColorStop(0, '#3b3b3e'); hg.addColorStop(1, '#0d0d0f'); return hg; };
     if (hat === 'bicorne') {  // worn sideways (en bataille), wide and tall
@@ -589,11 +683,17 @@ const K = {
       c.fillStyle = '#8a7a4a'; c.beginPath(); c.ellipse(0, -398, 98, 52, 0, Math.PI, 0); c.lineTo(98, -372); c.lineTo(-98, -372); c.fill(); rim();
       c.fillStyle = '#4a3a24'; c.beginPath(); c.ellipse(0, -368, 94, 14, 0, 0, Math.PI); c.fill(); star(0, -404, 15, '#e0bd5a');
     } else if (hat === 'peaked' || hat === 'polcap') {  // officer's peaked cap: band colour + badge by side
-      const top = o.capCol || (o.whites && (o.side === 'ijn' || o.side === 'navy') ? '#eeebe2' : null) || { ijn: '#151a2a', usaf: '#3a4b6e', wehr: '#5b6150', sd: '#666a66', nsdap: '#75705f', sov: '#6e6844', us: '#6b6440', navy: '#ece8e0', jap: '#8a7a4a', tommy: '#7a6a48', rum: '#6e6244', kaiser: '#6a6d58', poilu: '#7d90aa', polizei: '#46563f' }[o.side] || '#2a2a2e';
-      const band = { ijn: '#0a0a0c', usaf: '#16120f', wehr: '#3d4a3a', sd: '#16120f', nsdap: '#4a3a2a', sov: '#c0282d', navy: '#16120f', jap: '#c0282d', tommy: '#5a4a30', rum: '#3a2c1e', kaiser: '#b0302a', poilu: '#2a3450' }[o.side] || '#3a3a30';
+      const top = o.capCol || (o.whites && (o.side === 'ijn' || o.side === 'navy') ? '#eeebe2' : null) || { ijn: '#151a2a', usaf: '#3a4b6e', wehr: '#5b6150', sd: '#666a66', nsdap: '#75705f', sov: '#6e6844', us: '#6b6440', navy: '#ece8e0', jap: '#8a7a4a', tommy: '#7a6a48', rum: '#6e6244', kaiser: '#6a6d58', poilu: '#7d90aa', polizei: '#46563f', ddrnva: '#696458', ddrgrenze: '#686b61', ddrzoll: '#58615a' }[o.side] || '#2a2a2e';
+      const band = { ijn: '#0a0a0c', usaf: '#16120f', wehr: '#3d4a3a', sd: '#16120f', nsdap: '#4a3a2a', sov: '#c0282d', navy: '#16120f', jap: '#c0282d', tommy: '#5a4a30', rum: '#3a2c1e', kaiser: '#b0302a', poilu: '#2a3450', ddrnva: '#424038', ddrgrenze: '#414941', ddrzoll: '#31483a' }[o.side] || '#3a3a30';
       c.fillStyle = band; c.fillRect(-88, -420, 176, 52); c.fillStyle = top; c.beginPath(); c.moveTo(-88, -418); c.quadraticCurveTo(-150, -470, -60, -476); c.quadraticCurveTo(0, -470, 60, -476); c.quadraticCurveTo(150, -470, 88, -418); c.closePath(); c.fill(); rim();
       c.fillStyle = '#16120f'; c.beginPath(); c.ellipse(0, -366, 100, 18, 0, 0, Math.PI); c.fill();
       if (o.side === 'sov') { c.fillStyle = '#d8b450'; c.beginPath(); c.arc(0, -398, 19, 0, 7); c.fill(); star(0, -398, 14, '#c0282d'); } else if (o.side === 'wehr') { c.fillStyle = '#c9ccc0'; c.beginPath(); c.moveTo(-34, -440); c.lineTo(0, -428); c.lineTo(34, -440); c.lineTo(0, -420); c.closePath(); c.fill(); c.beginPath(); c.arc(0, -396, 9, 0, 7); c.fill(); }
+      else if (o.side === 'ddrgrenze' || o.side === 'ddrzoll') {
+        c.strokeStyle = C[1]; c.lineWidth = 5;
+        c.beginPath(); c.moveTo(-90, -421); c.quadraticCurveTo(0, -405, 90, -421); c.stroke();
+        c.fillStyle = '#b7ad8d'; c.beginPath(); c.ellipse(0, -398, 14, 16, 0, 0, 7); c.fill();
+        c.fillStyle = '#705a3b'; c.fillRect(-4, -405, 8, 11);
+      }
       else if (o.side === 'polizei') { star(0, -396, 16, '#c9ccc0'); }
       else if (o.side === 'ijn') {  // IJN cap badge: gold anchor inside a ring of cherry-blossom leaves
         c.fillStyle = '#d8b450'; for (let k = 0; k < 7; k++) { const a = Math.PI * (0.15 + k * 0.7 / 6) * 2 - Math.PI * 0.2; c.beginPath(); c.ellipse(Math.cos(a + Math.PI / 2) * 20, -396 + Math.sin(a + Math.PI / 2) * 20, 6, 4, a, 0, 7); c.fill(); }

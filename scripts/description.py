@@ -113,6 +113,7 @@ def wwiki(d, txt):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('job'); ap.add_argument('--intro', required=True); ap.add_argument('--note'); ap.add_argument('--tags', required=True)
+    ap.add_argument('--chapters', type=Path, help='override chapter-card titles with timestamp and title, one per line')
     ap.add_argument('--hashtags', required=True); ap.add_argument('--no-links', action='store_true', help='new channel only: no URL anywhere')
     ap.add_argument('--cc-links', action='store_true', help='通史3 style: a short file link for every CC file and one link per licence deed (user 2026-11-14)')
     ap.add_argument('--credits-only', action='store_true', help='story mode: print only the archival-photo credit lines (with --cc-links) for the story description; writes no file')
@@ -132,7 +133,7 @@ def main():
     for line in (d / 'LICENSES.md').read_text(encoding='utf-8').splitlines():
         if line.startswith('| media/'):
             c = [x.strip() for x in line.split('|')]
-            if c[1] in used:
+            if c[1] in used and not c[1].startswith('media/map-'):
                 rows.append({'file': c[1], 'page': c[2], 'author': c[3], 'licence': c[4].split(' http')[0]})
     latest = {r['file']: r for r in rows}  # the last row per file wins
     pd, cc, other = Counter(), {}, []; pd_ids = []
@@ -155,19 +156,30 @@ def main():
         else:
             other.append(f'- {au}, {lic}, {r["page"]}')
     chapters = [(o['start'], o['props'].get('title', '')) for t in tl['tracks'] if t['id'] == 'overlay' for o in t['clips'] if o['type'] == 'chapter']
+    chapter_lines = [f'0:00 {L["first"]}'] + [f'{ts(s)} {t}' for s, t in sorted(chapters)]
+    if a.chapters:
+        chapter_lines = a.chapters.read_text(encoding='utf-8-sig').strip().splitlines()
+        starts = []
+        for line in chapter_lines:
+            stamp, _, title = line.partition(' ')
+            if not title.strip() or not re.fullmatch(r'(?:\d+:)?\d{1,2}:[0-5]\d', stamp):
+                sys.exit(f'invalid chapter line: {line}')
+            starts.append(sum(int(part) * 60**i for i, part in enumerate(reversed(stamp.split(':')))))
+        if len(starts) < 3 or starts[0] != 0 or any(b-a < 10 for a,b in zip(starts, starts[1:])) or starts[-1] > tl['duration'] - 10:
+            sys.exit('need at least three YouTube chapters from 0:00, in order, at least ten seconds each')
     intro = Path(a.intro).read_text(encoding='utf-8').strip()
     note = Path(a.note).read_text(encoding='utf-8').strip() if a.note else ''
 
-    def build(n_pd, compact=False, with_ids=False, nosig=False):
+    def build(n_pd, compact=False, with_ids=False, nosig=False, shared_link=False):
         orgs = {name for _, name in ORGS}
         names = [k for k, _ in pd.most_common() if k in orgs] + [k for k, _ in pd.most_common() if k not in orgs][:min(n_pd, 12)]
-        out = [intro, '', L['ch'], f'0:00 {L["first"]}'] + [f'{ts(s)} {t}' for s, t in sorted(chapters)]
+        out = [intro, '', L['ch'], *chapter_lines]
         if note:
             out += ['', note]
         out += ['', L['src'], L['own']]
         if pd:
             out.append(f'{L["pd"]}: ' + ', '.join(names) + (', …' if len(names) < len(pd) else '') + '.')
-        if cc and a.cc_links:  # one line per author: each file as a short curid link, then one deed link per licence
+        if cc and (a.cc_links or (a.no_links and shared_link)):
             curid = {}  # Commons page URL -> page id, from the search candidates (files named p-X-tag-K have no id in their name)
             for cj in (d / 'media' / 'candidates').glob('*/candidates.json'):
                 for c_ in json.loads(cj.read_text(encoding='utf-8'))['candidates']:
@@ -175,12 +187,28 @@ def main():
             ba_ = lambda i: re.sub(r'^((?:B \d+ )?Bild.+?) \(ID (\d+)\)$', r'https://commons.wikimedia.org/?curid=\2' if nosig else r'\1 https://commons.wikimedia.org/?curid=\2', i)  # Bundesarchiv: signature + its file link (link only when too long)
             ids_ = lambda v: sorted({ba_(i) if re.match(r'(?:B \d+ )?Bild.+ \(ID \d+\)$', i) else('https://commons.wikimedia.org/?curid=' + (i[3:] if i.startswith('ID ') else curid[i])) if (i.startswith('ID ') or i in curid) else i for i in v})
             short = lambda au: re.sub(r'\s+from\s+[^,]*', '', re.sub(r';.*$', '', au)).strip()[:48]
-            out += [L['cc']] + [f'- {short(au)}, {lic}: ' + ' '.join(ids_(ids))
-                                for (au, lic), ids in sorted(cc.items(), key=lambda x: x[0][0].lower())]
+            refs = lambda ids: [i.rsplit('?curid=', 1)[-1] if i.startswith('https://commons.wikimedia.org/?curid=') else i
+                                for i in ids_(ids)] if shared_link or a.no_links else ids_(ids)
+            out.append(L['cc'])
+            if shared_link:
+                for lic in sorted({lic for _, lic in cc}):
+                    out.append(lic)
+                    out.extend(f'{short(au)}: ' + ' '.join(refs(ids))
+                               for (au, kind), ids in sorted(cc.items()) if kind == lic)
+                if not a.no_links:
+                    out += [L.get('idurl', 'Dateiseiten: https://commons.wikimedia.org/?curid= mit der jeweiligen ID.'
+                                  if lang == 'de' else 'File pages: https://commons.wikimedia.org/?curid= followed by the ID.')]
+            else:
+                out.extend(f'- {short(au)}, {lic}: ' + ' '.join(refs(ids))
+                           for (au, lic), ids in sorted(cc.items(), key=lambda x: x[0][0].lower()))
             deed = {'CC BY 2.0': 'by/2.0', 'CC BY 2.5': 'by/2.5', 'CC BY 3.0': 'by/3.0', 'CC BY 4.0': 'by/4.0', 'CC BY-SA 2.0': 'by-sa/2.0',
                     'CC BY-SA 2.5': 'by-sa/2.5', 'CC BY-SA 3.0': 'by-sa/3.0', 'CC BY-SA 4.0': 'by-sa/4.0', 'CC BY-SA 3.0 de': 'by-sa/3.0/de'}
             lics = sorted({lic for _, lic in cc})
-            out += ['Licences: ' + ' · '.join(f'{l} https://creativecommons.org/licenses/{deed[l]}/' for l in lics if l in deed)]
+            if shared_link and not a.no_links:
+                out += [('Lizenzen: ' if lang == 'de' else 'Licences: ') +
+                        'https://creativecommons.org/licenses/ + ' + ', '.join(deed[l] + '/' for l in lics if l in deed)]
+            elif not a.no_links:
+                out += ['Licences: ' + ' · '.join(f'{l} https://creativecommons.org/licenses/{deed[l]}/' for l in lics if l in deed)]
         elif cc and not compact:
             out += [L['cc']] + [f'- {au}, {lic}: ' + ', '.join(sorted(set(ids))) for (au, lic), ids in sorted(cc.items(), key=lambda x: x[0][0].lower())]
         elif cc:  # many CC authors (film 76: 124): one line per licence, authors only (author + licence is the attribution)
@@ -204,7 +232,16 @@ def main():
         flat = {'en': 'Maps: drawn from Natural Earth (public domain).', 'de': 'Karten: auf Grundlage von Natural Earth (gemeinfrei).',
                 'vi': 'Bản đồ: vẽ từ Natural Earth (phạm vi công cộng).', 'ja': '地図: Natural Earth（パブリックドメイン）をもとに作成。',
                 'es': 'Mapas: elaborados con Natural Earth (dominio público).'}
-        out += [L['maps'] if sat else flat.get(lang, flat['en']), L['music'], '', ' '.join(hashtags), '', 'TAGS', ', '.join(tags)]
+        maps = L['maps'] if sat else flat.get(lang, flat['en'])
+        if sat and not any('AWS' in str(c.get('credit','')) for t in tl['tracks'] for c in t['clips']):
+            maps = flat.get(lang, flat['en']) + ' Sentinel-2 cloudless 2016 (EOX IT Services GmbH, CC BY 4.0, Copernicus Sentinel data).'
+        effects = {'en': 'Sound effects: ElevenLabs (commercial licence).',
+                   'de': 'Soundeffekte: ElevenLabs (kommerzielle Lizenz).',
+                   'vi': 'Hiệu ứng âm thanh: ElevenLabs (giấy phép thương mại).',
+                   'ja': '効果音: ElevenLabs (商用ライセンス)。',
+                   'es': 'Efectos de sonido: ElevenLabs (licencia comercial).'}
+        has_music = any(t['id']=='music' and any(not c.get('mute') for c in t['clips']) for t in tl['tracks'])
+        out += [maps, L['music'] if has_music else effects.get(lang, effects['en']), '', ' '.join(hashtags), '', 'TAGS', ', '.join(tags)]
         txt = '\n'.join(out)
         return (nolinks(txt) if a.no_links else txt).replace('<', '').replace('>', '')  # YouTube rejects angle brackets anywhere in a description
 
@@ -217,6 +254,10 @@ def main():
     txt = build(n, with_ids=True) if len(build(n, with_ids=True)) <= LIMIT else build(n)  # the fullest credits that fit
     while len(txt) > LIMIT and n > 3:
         n -= 3; txt = build(n)
+    if len(txt) > LIMIT and a.no_links:
+        # Preserve each Commons ID by grouping the credits under plain-text licence headings.
+        n = len(pd)
+        txt = build(n, nosig=True, shared_link=True)
     if len(txt) > LIMIT:
         n = len(pd); txt = build(n, True)
         while len(txt) > LIMIT and n > 3:
@@ -229,6 +270,16 @@ def main():
         n = len(pd); txt = build(n, True, nosig=True).replace('https://', '')
         while len(txt) > LIMIT and n > 3:
             n -= 3; txt = build(n, True, nosig=True).replace('https://', '')
+    if len(txt) > LIMIT and a.cc_links:
+        # Check the minimum short-link budget before making rate-limited HTTP requests.
+        candidate = build(3, True, nosig=True)
+        lower_bound = re.sub(r'https://commons\.wikimedia\.org/\?curid=\d+', 'w.wiki/AAA', candidate).replace('https://', '')
+        if len(lower_bound) > LIMIT:
+            n = len(pd)
+            txt = build(n, True, nosig=True, shared_link=True)
+            while len(txt) > LIMIT and n > 3:
+                n -= 3
+                txt = build(n, True, nosig=True, shared_link=True)
     if len(txt) > LIMIT and a.cc_links:  # MiG-25 2026-11-18: 48 CC files still 716 over; Wikimedia's own URL shortener (w.wiki) keeps every file a
         txt = wwiki(d, build(len(pd), True, nosig=True))  # clickable link at ~15 instead of ~37 characters; cached in qa/wwiki.json
         n = len(pd)
@@ -237,7 +288,7 @@ def main():
     if len(txt) > LIMIT:
         (d / "qa" / "description_too_long.txt").write_text(txt, encoding="utf-8"); sys.exit(f"{len(txt)} characters even with a short author list: shorten the intro or note")
     (d / 'description_youtube.txt').write_text(txt + '\n', encoding='utf-8')
-    print(f'description_youtube.txt: {len(txt)} characters, {len(chapters) + 1} chapters, {len(cc)} CC credit lines ('
+    print(f'description_youtube.txt: {len(txt)} characters, {len(chapter_lines)} chapters, {len(cc)} CC credit groups ('
           f'{sum(len(v) for v in cc.values())} files) {len(pd)} public-domain authors ({n} named), {len(other)} other')
 
 

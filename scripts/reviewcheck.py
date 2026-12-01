@@ -141,13 +141,16 @@ def check(d, shots):
 def sheets(d, per=56, cols=7, only=None, name='shots'):
     """Check 4: qa/shots-NN.jpg, the middle frame of every video-track shot from render/picture.mp4.
     only = clip ids: sheets of just those shots (gate.py: the shots changed since the last reviewed draft, qa/delta-NN.jpg)."""
-    from PIL import Image, ImageDraw
+    from PIL import Image, ImageDraw, ImageFont
     d = Path(d); pic = d / 'render' / 'picture.mp4'
     if not pic.exists():
         sys.exit('no render/picture.mp4: render the draft first (doc.py build JOB --only picture)')
     tl = json.loads((d / 'timeline.json').read_text(encoding='utf-8'))
     vids = sorted((c for t in tl['tracks'] if t.get('id') == 'video' for c in t.get('clips', []) if only is None or c.get('id') in only), key=lambda c: c['start'])
     tw, th = 320, 180; out = []
+    caption_font = None
+    if tl.get('language') == 'ja':
+        caption_font = ImageFont.truetype(str(ROOT / 'assets/fonts/MPLUS1p-Bold.ttf'), 11)
     for p in range(0, len(vids), per):
         part = vids[p:p + per]; rows = (len(part) + cols - 1) // cols
         sheet = Image.new('RGB', (cols * tw, rows * (th + 30)), 'black'); dr = ImageDraw.Draw(sheet)
@@ -159,7 +162,12 @@ def sheets(d, per=56, cols=7, only=None, name='shots'):
             if len(raw) == tw * th * 3:
                 sheet.paste(Image.frombytes('RGB', (tw, th), raw), (x, y))
             dr.text((x + 3, y + th + 2), f'{c["id"]} {int(t // 60)}:{t % 60:04.1f}', fill=(255, 220, 0))
-            dr.text((x + 3, y + th + 15), (c.get('caption') or c.get('need') or '')[:52], fill=(220, 220, 220))
+            caption = (c.get('caption') or c.get('need') or '')[:52]
+            if dr.textlength(caption, font=caption_font) > tw - 8:
+                while dr.textlength(caption + '…', font=caption_font) > tw - 8:
+                    caption = caption[:-1]
+                caption += '…'
+            dr.text((x + 3, y + th + 15), caption, fill=(220, 220, 220), font=caption_font)
         f = d / 'qa' / f'{name}-{p // per + 1:02d}.jpg'; f.parent.mkdir(exist_ok=True); sheet.save(f, quality=82); out.append(f)
     print(f'{len(vids)} shots on {len(out)} sheets: ' + ', '.join(str(f.relative_to(d)) for f in out) + ' -> look at every sheet')
     return out

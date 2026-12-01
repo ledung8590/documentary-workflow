@@ -61,16 +61,23 @@ window.setup = async (s) => {
   }
   const c0 = s.camera[0];
   const z = Math.min(...s.camera.map(k => k.zoom)), res = z >= 4 ? '10m' : '50m';
+  const paperTerrain = LK && s.base === 'paper-terrain';
   const flat = LK && {
     version: 8,
     sources: {
       land: { type: 'geojson', data: `/assets/geo/ne_${res}_land.geojson` },
       lakes: { type: 'geojson', data: `/assets/geo/ne_${res}_lakes.geojson` },
       rivers: { type: 'geojson', data: `/assets/geo/ne_${res}_rivers_lake_centerlines.geojson` },
+      ...(paperTerrain ? { detail: {type: 'raster', tileSize: 256, maxzoom: 15,
+        tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg']} } : {}),
     },
     layers: [
       { id: 'sea', type: 'background', paint: { 'background-color': LK.sea } },
       { id: 'land', type: 'fill', source: 'land', paint: { 'fill-color': LK.land, 'fill-antialias': true } },
+      ...(paperTerrain ? [{ id: 'detail', type: 'raster', source: 'detail', paint: {
+        'raster-saturation': -1, 'raster-opacity': 0.24, 'raster-contrast': 0.17,
+        'raster-brightness-min': 0.53, 'raster-brightness-max': 0.88, 'raster-fade-duration': 0,
+      } }] : []),
       { id: 'lakes', type: 'fill', source: 'lakes', paint: { 'fill-color': LK.sea } },
       { id: 'rivers', type: 'line', source: 'rivers', paint: { 'line-color': LK.sea, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, 0.6, 7, 2.2, 10, 4] } },
       { id: 'coast', type: 'line', source: 'land', paint: { 'line-color': LK.fg, 'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 8, 2.2], 'line-opacity': 0.85 } },
@@ -247,18 +254,24 @@ function route(e, t) {
 function label(e, t) {
   const a = ease((t - e.t) / 0.35); if (a <= 0) return;
   const out = e.until ? clamp(1 - (t - e.until) / 0.5) : 1; if (out <= 0) return;
-  const [x, y] = P(e.at), dy = e.dy ?? -70, s = 0.85 + 0.15 * a;
+  const [px, y] = P(e.at), dy = e.dy ?? -70, s = 0.85 + 0.15 * a;
   fx.save(); fx.globalAlpha = a * out;
   const HF = LK ? `700 ${Math.round(40 * s)}px Serif` : `700 ${Math.round(44 * s)}px Oswald`, SF = LK ? `500 ${Math.round(25 * s)}px Serif` : `${Math.round(26 * s)}px BeVN`;
   const TXT = LK ? e.text : e.text.toUpperCase();
   fx.font = HF; const tw = fx.measureText(TXT).width;
   fx.font = SF; const sw = e.sub ? fx.measureText(e.sub).width : 0;
-  const bw = Math.max(tw, sw) + 36, bh = e.sub ? 100 : 66, bx = x - bw / 2, by = y + dy - bh + 26;
+  const bw = Math.max(tw, sw) + 36, bh = e.sub ? 100 : 66;
+  const x = px + (e.dx ?? 0), bx = x - bw / 2, by = y + dy - bh + 26;
   // point marker and leader only when the point sits outside its own box: a dy≈0 tag showed its dot and leader through the text
   // while fading in (film 126 "Freya Stellung")
-  const outside = y < by - 4 || y > by + bh + 4; if (outside) { fx.fillStyle = WHITE; fx.fillRect(x - 6, y - 6, 12, 12); }
+  const outside = y < by - 4 || y > by + bh + 4 || px < bx - 4 || px > bx + bw + 4;
+  if (outside) { fx.fillStyle = WHITE; fx.fillRect(px - 6, y - 6, 12, 12); }
   // leader from the point to the near edge of the box, never through it (2026-11-19 review: "Linie|vom", "12.|Januar")
-  const ey = dy < 0 ? by + bh : by; if (outside && Math.abs(ey - y) > 8) { fx.strokeStyle = WHITE; fx.lineWidth = 2; fx.beginPath(); fx.moveTo(x, y); fx.lineTo(x, ey); fx.stroke(); }
+  const ey = dy < 0 ? by + bh : by;
+  if (outside && (Math.abs(ey - y) > 8 || px !== x)) {
+    fx.strokeStyle = WHITE; fx.lineWidth = 2; fx.beginPath(); fx.moveTo(px, y);
+    fx.lineTo(clamp(px, bx, bx + bw), clamp(y, by, by + bh)); fx.stroke();
+  }
   fx.fillStyle = OVB; fx.fillRect(bx, by, bw, bh);
   if (LK) { fx.fillStyle = OVT; fx.fillRect(bx, by, 4, bh); } else if (e.accent) { fx.fillStyle = e.accent; fx.fillRect(bx, by, 6, bh); }
   fx.fillStyle = OVT; fx.textAlign = 'center'; fx.textBaseline = 'top';
