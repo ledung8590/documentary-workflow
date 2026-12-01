@@ -508,3 +508,12 @@ def test_pictures_with_one_face_several_times():
     assert got[1][0] == '!' and '012.png' in got[1][2] and '013.png' in got[1][2] and '011.png' not in got[1][2]
     assert F.judge([('001.png', 6, 0.33), ('002.png', 0, 0.0)]) == []
 
+
+
+def test_thumbnail_black_and_white(tmp_path):
+    from PIL import Image, ImageDraw
+    import thumbcheck
+    grey = Image.new('RGB', (1280, 720), (120, 120, 120)); ImageDraw.Draw(grey).rectangle((40, 40, 300, 90), fill=(22, 34, 78))   # navy label
+    grey.save(tmp_path / 'bw.jpg'); Image.new('RGB', (1280, 720), (30, 60, 150)).save(tmp_path / 'col.jpg')
+    assert thumbcheck.colour(tmp_path / 'bw.jpg') == []                  # a small coloured label is fine
+    assert len(thumbcheck.colour(tmp_path / 'col.jpg')) == 1             # a colour picture is not (user 2026-12-01, film 115)

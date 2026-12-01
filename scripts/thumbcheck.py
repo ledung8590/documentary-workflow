@@ -61,6 +61,17 @@ def lettering(spec):
     return out
 
 
+def colour(img):
+    """Archival thumbnails are black-and-white pictures (user 2026-12-01: film 115 came back in colour and no longer matched the
+    channel). Share of clearly coloured pixels; small navy labels stay under the limit."""
+    from PIL import Image
+    import numpy as np
+    h = np.asarray(Image.open(img).convert('HSV').resize((320, 180))) / 255
+    share = float(((h[..., 1] > 0.3) & (h[..., 2] > 0.25)).mean())
+    return [f'!! the picture is in colour ({share:.0%} coloured pixels, limit 15 %): archival thumbnails are black-and-white; '
+            f'convert the background to greyscale before the lettering (labels may stay navy)'] if share > 0.15 else []
+
+
 def main(job, img):
     d = Path(job) if Path(job).is_dir() else ROOT / 'projects' / job
     spec = json.loads(Path(img).with_suffix('.json').read_text(encoding='utf-8'))
@@ -123,8 +134,8 @@ def main(job, img):
     if re.search(r'Foto|Photo|写真|Ảnh', spec.get('tag', '')) and re.search(MONTHS, spec.get('tag', '')) and recs.get('photo') \
             and not re.search(r'\d{4}-(?:0[1-9]|1[0-2])-|' + MONTHS, recs['photo']['date'] + ' ' + recs['photo']['title']):
         print(f'!! tag gives the photo a month, its record only says "{recs["photo"]["date"][:40]}": drop the month or name the event instead'); warn += 1
-    # 5. the channel's lettering
-    for m in lettering(spec):
+    # 5. the channel's lettering, 6. black-and-white picture
+    for m in lettering(spec) + colour(img):
         print(m); warn += 1
     print('\n== review sheet (give it, with the image, to a fresh reviewer) ==')
     print('text:', json.dumps(texts, ensure_ascii=False))

@@ -480,6 +480,12 @@ def deliver_checks(d, job, tl, video, story):
             sys.path[:0] = [str(ROOT / 'scripts')]
             import thumbrepeat
             out += thumbrepeat.check(thumbs[0], story, quiet=True)
+            if len(thumbs) > 1:  # user 2026-12-01: variants and old versions left in output/ ("ra tận mấy thum làm output loạn")
+                out.append(('!!', 'thumb-extra', f'{len(thumbs)} .jpg next to the video: output/ holds ONE thumbnail; '
+                            f'move variants and old versions to projects/<id>/qa/ ({", ".join(f.name[-24:] for f in thumbs[1:4])})'))
+            if not story:
+                import thumbcheck
+                out += [('!!', 'thumb-colour', m[3:]) for m in thumbcheck.colour(thumbs[0])]
         except Exception as e:
             out.append(('!!', 'thumb-template:crash', f'thumbrepeat crashed: {type(e).__name__}: {e}'))
     return out
