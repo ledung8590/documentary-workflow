@@ -78,8 +78,12 @@ def fetch_source(page, dest):
                 a = M._get('https://api.dvidshub.net/asset?' + urllib.parse.urlencode({'id': f'{vid.group(1)}:{vid.group(2)}', 'api_key': key}))
                 out['record'] = json.loads(a.decode('utf-8', 'replace').replace(key, '<key>'))
             dest.with_suffix('.html').write_bytes(M._get(page))
-        else:
-            dest.with_suffix('.html').write_bytes(M._get(page))
+        else:  # a terms page; a map credit may name two ("Natural Earth … · https://s2maps.eu/", film 115), and Natural Earth
+            # answers 406 to a client that does not ask for HTML
+            hdr = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36',
+                   'Accept': 'text/html,application/xhtml+xml'}
+            urls = re.findall(r'https?://[^\s·]+', page) or [page]
+            dest.with_suffix('.html').write_bytes(b'\n'.join(f'<!-- {u} -->\n'.encode() + M._get(u, headers=hdr) for u in urls))
     except Exception as e:  # noqa: BLE001 - a dead page is itself worth recording
         out['error'] = f'{type(e).__name__}: {e}'
     dest.write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
