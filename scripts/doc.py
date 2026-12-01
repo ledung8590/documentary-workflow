@@ -1019,12 +1019,12 @@ def qa(job, video, stt=False, do_run=False):
             from elevenlabs import subscription
             dur = subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(video)],
                                  capture_output=True, text=True).stdout.strip()
-            mins = float(dur) / 60 if dur else None
-            sub = subscription() or {}
+            mins = float(dur) / 60 if re.fullmatch(r'[\d.]+', dur) else None  # ffprobe says N/A on a broken file
+            sub = subscription() or {'error': 'no ElevenLabs key'}
             left = sub['limit'] - sub['used'] if sub.get('limit') is not None and sub.get('used') is not None else None
-            print(f'STT dry run: {f"{mins:.1f} min" if mins else "unknown length"} of audio for {cfg["qa"]["stt_model"]} '
-                  f'(billed per audio minute), 11labs plan {sub.get("tier")} {left if left is not None else "?"} credits left; '
-                  'spend is pre-authorized: run with --run')
+            bal = f'11labs plan {sub.get("tier")} {left} credits left' if left is not None else f'11labs balance unknown ({sub.get("error", "no data")})'
+            print(f'STT dry run: {f"{mins:.1f} min" if mins is not None else "unknown length"} of audio for {cfg["qa"]["stt_model"]} '
+                  f'(billed per audio minute), {bal}; spend is pre-authorized: run with --run')
         else:
             # send a small mono mp3 of the film's sound, never the video itself (film 77: a 4 GB mp4 upload timed out)
             aud = d / 'qa' / 'stt-audio.mp3'
