@@ -89,6 +89,9 @@ def test_cards_tags_subscribe(tmp_path):
     tl = tl_of(vid, overlay=ov, voice=voice, sfx=sfx, fx=fx)
     d = project(tmp_path, tl); (d / 'scene-subscribe.mp4').write_bytes(b'x')
     assert ids(d, tl) == {}
+    # story 17: "a like and a subscription will keep this kitchen running" is a subscribe call too
+    voice[0]['text'] = 'A like and a subscription will keep this kitchen running.'
+    assert ids(d, tl_of(vid, overlay=ov, voice=voice, sfx=sfx)) == {'subscribe:S001': '!!'}
 
 
 def test_sourced_file_needs_credit(tmp_path):

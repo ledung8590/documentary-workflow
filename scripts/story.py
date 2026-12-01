@@ -246,7 +246,7 @@ def _lufs(p, length=None, src_in=0.0, _cache={}):
 END_WORDS = {'vi': ('CẢM ƠN CÁC BẠN ĐÃ XEM', 'Xem tiếp những câu chuyện khác của kênh'),
              'en': ('THANKS FOR WATCHING', 'More stories from the channel'),
              'es': ('GRACIAS POR VER', 'Más historias del canal'), 'de': ('DANKE FÜRS ZUSEHEN', 'Weitere Geschichten vom Kanal')}
-SUB_WORDS = {'vi': 'đăng ký', 'en': 'subscribe', 'es': 'suscr', 'de': 'abonn'}   # the narration's subscribe call
+SUB_WORDS = {'vi': 'đăng ký', 'en': 'subscri', 'es': 'suscr', 'de': 'abonn'}   # the narration's subscribe call
 CHANNEL_WORDS = {'vi': 'kênh', 'en': 'channel', 'es': 'canal', 'de': 'kanal'}     # fallback: the welcome / sign-off
 # typed over the black opening, every story (user rule 2026-11-12, after a viewer called the AI pictures "impossible to
 # watch"): the images are illustrations, listen to the story. brief story.notice: false = off, or {kicker, lines} to reword
