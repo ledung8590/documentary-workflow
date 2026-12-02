@@ -431,6 +431,13 @@ def apply(sound_only=False):
     for m in mus:
         m['dips'] = [d for d in dips if d[0] < m['end'] and d[1] > m['start']]
 
+    # worn-print effect over every full-frame photo (user 2026-12-02: like the stories' old-film effect, but only scratches, dust
+    # and a faint flicker; not on drawn scenes, maps or real film). brief "photo_film": false turns it off.
+    if (read(D / 'brief.json') or {}).get('photo_film', True):
+        from render_fx import photo_film_clips
+        for c in photo_film_clips(vids, {x['id'] for x in fx}):
+            c.update(anchor=anchors.anchor(c['start']), end_anchor=anchors.anchor(c['end']), frame=round(c['start'] * FPS)); fx.append(c)
+
     def edit(tl):
         for tr in tl['tracks']:
             if tr['id'] == 'video' and not sound_only: tr['clips'] = vids

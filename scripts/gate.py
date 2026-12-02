@@ -233,6 +233,14 @@ def timeline_checks(d, tl, story):
         brief = load(d / 'brief.json', {}) or {}
         if (brief.get('story') or {}).get('old_film', True) and not any(c.get('start', 0) <= 0.5 and c.get('end', 0) >= dur - 1 for c in clips(tl, 'fx')):
             add('!!', 'old-film', 'no whole-film effect clip on the fx track: every story gets "Phim cũ nhẹ" (doc.py story adds it)')
+    else:  # archival: every full-frame photo sits under the worn-print effect (user 2026-12-02); only a project whose plan.py places it
+        plan = d / 'plan.py'
+        if (load(d / 'brief.json', {}) or {}).get('photo_film', True) and plan.exists() and 'photo_film_clips' in plan.read_text(encoding='utf-8', errors='replace'):
+            worn = [c for c in clips(tl, 'fx') if c.get('type') == 'old_film']
+            for c in vid:
+                if c.get('kind') == 'photo' and not any(f['start'] <= c['start'] + 0.05 and f['end'] >= c['end'] - 0.05 for f in worn):
+                    add('!!', f'photo-film:{c.get("id")}', f'{c.get("id")} at {tc(c["start"])}: a photo without the worn-print effect '
+                        f'("Ảnh tư liệu cũ" on the fx track): run plan.py apply, which places it over every photo')
     return out
 
 

@@ -107,6 +107,24 @@ def test_story_long_still_and_old_film(tmp_path):
     assert ids(project(tmp_path, tl), tl, story=True) == {'long-still:V1': '!!', 'old-film': '!!'}
 
 
+def test_archival_photos_carry_the_worn_print_effect(tmp_path):
+    import render_fx as R
+    vids = [v(1, 0, 5, 'a.jpg', kind='photo'), v(2, 5, 16, 'b.jpg', kind='photo'), v(3, 16, 20, 'film.mp4', kind='video'),
+            v(4, 20, 30, 'c.jpg', kind='photo')]
+    fx = R.photo_film_clips(vids, {'F001'})
+    assert [(c['id'], c['start'], c['end']) for c in fx] == [('F002', 0, 16), ('F003', 20, 30)]  # touching photos share one clip
+    assert all(c['params']['jitter'] == 0 and c['params']['grain'] == 0 and c['params']['sepia'] == 0 for c in fx)
+    tl = tl_of(vids)
+    d = project(tmp_path, tl)
+    assert ids(d, tl) == {}                                    # a project whose plan.py does not place the effect is left alone
+    (d / 'plan.py').write_text('from render_fx import photo_film_clips', encoding='utf-8')
+    assert ids(d, tl) == {'photo-film:V1': '!!', 'photo-film:V2': '!!', 'photo-film:V4': '!!'}
+    tl = tl_of(vids, fx=fx)
+    assert ids(d, tl) == {}
+    (d / 'brief.json').write_text('{"photo_film": false}', encoding='utf-8')
+    assert ids(d, tl_of(vids)) == {}
+
+
 def test_fingerprint_ignores_review_notes_only():
     a = tl_of([v(1, 0, 30, 'a.jpg')], review_notes=[])
     b = json.loads(json.dumps(a)); b['review_notes'] = [{'id': 'N1', 'text': 'x'}]

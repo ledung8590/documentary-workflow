@@ -224,6 +224,9 @@ EFFECT_PRESETS = [  # (label, type, params) shown as tiles in the studio (Hiệu
     ('Phim cũ nhẹ', 'old_film', {'grain': 0.35, 'scratches': 0.2, 'dust': 0.25, 'flicker': 0.15, 'jitter': 0.1, 'vignette': 0.35, 'sepia': 0.2}),
     ('Phim cũ nặng', 'old_film', {'grain': 0.75, 'scratches': 0.8, 'dust': 0.8, 'flicker': 0.6, 'jitter': 0.5, 'vignette': 0.7, 'sepia': 0.6}),
     ('Thời sự 1950', 'old_film', {'grain': 0.6, 'scratches': 0.5, 'dust': 0.6, 'flicker': 0.5, 'jitter': 0.35, 'vignette': 0.55, 'sepia': 0.0}),
+    # archival photos (user 2026-12-02, chosen from a demo): scratches, dust and a faint flicker only. No grain and no sepia (the
+    # look already grains and tints the photo: a second layer made it dull) and no jitter (on a slowly moving photo it reads as a jerk)
+    ('Ảnh tư liệu cũ', 'old_film', {'grain': 0.0, 'scratches': 0.2, 'dust': 0.25, 'flicker': 0.08, 'jitter': 0.0, 'vignette': 0.2, 'sepia': 0.0}),
     ('Hạt phim', 'grain', {'amount': 0.4, 'size': 1.5}),
     ('Bụi & xước', 'dust_scratches', {'dust': 0.6, 'scratches': 0.6}),
     ('Nháy sáng', 'flicker', {'amount': 0.4}),
@@ -568,6 +571,26 @@ def effect_plan(effects, t, fps, media, toff=0.0):
 def noise_field(size, idx):
     """One of the 24 precomputed grain fields (float32 HxW, about -3..3)."""
     return _noise_bank(size)[idx]
+
+
+PHOTO_FILM = 'Ảnh tư liệu cũ'
+
+
+def photo_film_clips(vids, taken=()):
+    """Effect clips that lay the PHOTO_FILM preset over every full-frame photo of an archival film (video clips of kind
+    'photo'); drawn scenes, maps, cards and real film stay clean. Photos that touch share one clip. taken: ids already used."""
+    typ, params = next((t, p) for label, t, p in EFFECT_PRESETS if label == PHOTO_FILM)
+    runs = []
+    for c in sorted((c for c in vids if c.get('kind') == 'photo' and c.get('src')), key=lambda c: c['start']):
+        if runs and c['start'] - runs[-1][1] < 0.05:
+            runs[-1][1] = max(runs[-1][1], c['end'])
+        else:
+            runs.append([c['start'], c['end']])
+    ids = set(taken); out = []
+    for a, b in runs:
+        fid = next(f'F{k:03d}' for k in range(1, 9999) if f'F{k:03d}' not in ids); ids.add(fid)
+        out.append({'id': fid, 'type': typ, 'label': PHOTO_FILM, 'start': round(a, 3), 'end': round(b, 3), 'params': dict(params), 'opacity': 1})
+    return out
 
 
 def effect_clips(tl):
