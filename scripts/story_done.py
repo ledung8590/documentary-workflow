@@ -69,9 +69,12 @@ def main():
         print(f'archival photos on screen: evidence pack first -> evidence/stories/{name}/ (video and thumbnail move there)')
         import subprocess; subprocess.run(ev, check=False)
     log = ROOT / 'stories' / 'published' / 'LOG.md'
-    logged = log.exists() and name.split('.')[0] in log.read_text(encoding='utf-8')
+    # the story's full name, twice: its row in the story table and its row under "Thumbnails already used"
+    # (story 18: the old test looked for the bare number "18", found it in other rows, and the cleanup ran with no row)
+    logged = log.exists() and log.read_text(encoding='utf-8').count(name) >= 2
     if not logged:
-        print(f'!! no row for this story in stories/published/LOG.md: add it first (frame, hero trade/region, prop, twist from STORY.md)')
+        print(f'!! stories/published/LOG.md needs this story by its full name in the story table AND in "Thumbnails already used" '
+              f'(plus its cast under "Cast types already used"): add them first (frame, hero trade/region, prop, twist from STORY.md)')
     if not a.run:
         print('dry run: add --run after the user confirms the upload'); return
     if not logged:
