@@ -460,6 +460,7 @@ def apply(sound_only=False):
         return f'{len(vids)} shots, {len(ovs)} overlays, {len(sfx)} sfx, {len(mus)} music, {len(fx)} fx'
     print(proj.transact(edit, who='agent', why='plan.py ' + ('sound' if sound_only else 'apply'))[0])
     if sound_only:
+        photo_film()  # the fx track was rebuilt from shots without kinds: lay the effect again from the timeline
         return
     import doc  # media picks: download, credit, LICENSES row
     for slot, tag, k, cap, tin, isvid in picks:
@@ -472,6 +473,29 @@ def apply(sound_only=False):
             print(f'!! {slot} {tag}#{k}: {e}')
     fix_photos()
     auto_exhibit()
+    photo_film()
+
+
+def photo_film():
+    """Lay the worn-print effect again once the picks are downloaded: a clip's kind ('photo' or 'video') is only known after
+    media_pick, so the first apply of a film placed none (Bockscar film, 2026-12-02: gate photo-film failed on 151 photos)."""
+    if not (read(D / 'brief.json') or {}).get('photo_film', True):
+        return
+    import core as C
+    from render_fx import photo_film_clips, PHOTO_FILM
+    proj = C.Project(JOB); anchors = proj.anchors()
+    def edit(tl):
+        vids = next(t for t in tl['tracks'] if t['id'] == 'video')['clips']
+        f = next((t for t in tl['tracks'] if t['id'] == 'fx'), None)
+        if f is None:
+            f = {'id': 'fx', 'kind': 'fx', 'name': FXNAME, 'clips': []}; tl['tracks'].append(f)
+        f['clips'] = [c for c in f['clips'] if c.get('label') != PHOTO_FILM]
+        new = photo_film_clips(vids, {c['id'] for c in f['clips']})
+        for c in new:
+            c.update(anchor=anchors.anchor(c['start']), end_anchor=anchors.anchor(c['end']), frame=round(c['start'] * FPS))
+        f['clips'] += new
+        return f'worn-print effect over {len(new)} photo runs'
+    print(proj.transact(edit, who='agent', why='plan.py photo_film')[0])
 
 
 def auto_exhibit():

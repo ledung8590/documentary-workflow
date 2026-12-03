@@ -12,6 +12,12 @@ def test_split_keeps_abbreviations_and_numbers():
     assert [s['text'] for s in sents] == ['Gen. Navarre flew in on Nov. 20.', 'The drop took 7.5 hours!', 'Was it worth it?']
 
 
+def test_split_keeps_am_before_zone_time():
+    sents, _ = S.parse('At 3:47 a.m. Tinian time, which was 2:47 a.m. in Japan, it rolled. We left at 8 a.m. The day came.')
+    assert [s['text'] for s in sents] == ['At 3:47 a.m. Tinian time, which was 2:47 a.m. in Japan, it rolled.',
+                                          'We left at 8 a.m.', 'The day came.']
+
+
 def test_vietnamese_and_directives():
     sents, ch = S.parse('Năm mươi lăm ngày đêm. Ngày 7/5/1954, quân ta cắm cờ trên nóc hầm. [pause 2.5]\n\n'
                         '# Thư khen\n\n{somber} Nhiều người đã hy sinh…')

@@ -28,7 +28,9 @@ def write(dur=None):
         else:
             a, b = cam[0], cam[-1]
             cam = [{**a, 't': 0}, {**b, 't': d}]
-        (here / f'{name}.json').write_text(json.dumps({**base, **{x: s[x] for x in KEEP if x in s}, 'duration': d, 'camera': cam, 'layers': ls}, ensure_ascii=False), encoding='utf-8')
+        o, txt = here / f'{name}.json', json.dumps({**base, **{x: s[x] for x in KEEP if x in s}, 'duration': d, 'camera': cam, 'layers': ls}, ensure_ascii=False)
+        if not o.exists() or o.read_text(encoding='utf-8') != txt:  # unchanged: keep the mtime, so render_all.sh skips the map
+            o.write_text(txt, encoding='utf-8')
 
 
 if __name__ == '__main__':

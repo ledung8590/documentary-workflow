@@ -72,6 +72,9 @@ def _split_paragraph(text, lang=None):
                 and re.match(r'[\w-]*(division|regiment|bataillon|brigade|korps|armee|abteilung|geschwader|kompanie|batterie|gruppe)s?\b',
                              text[m.end():], re.I)):  # "die 106. Infanteriedivision" (3-digit ordinal before a unit)
             continue
+        if (m.group(1) == '.' and word and word[0].lower() in ('a.m', 'p.m')
+                and re.match(r'[A-Z][\w-]*\s+time\b', text[m.end():])):  # "At 3:47 a.m. Tinian time, ..." (Bockscar film)
+            continue
         nxt = text[m.end():m.end() + 1]
         if m.group(1) == '.' and nxt and nxt.islower():  # "approx. five" / mid-sentence period
             continue

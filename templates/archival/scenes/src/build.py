@@ -46,5 +46,7 @@ for n in names:
     body = re.sub(r'@\{([^}]+)\}', lambda m: str(word_time(n, m.group(1))), body)
     if n in dur:
         body = re.sub(r'duration:\s*[\d.]+', f'duration: {dur[n]:.3f}', body, count=1)
-    (OUT / f'{n}.js').write_text(kit + '\n' + body, encoding='utf-8')
+    o, txt = OUT / f'{n}.js', kit + '\n' + body
+    if not o.exists() or o.read_text(encoding='utf-8') != txt:  # unchanged: keep the mtime, so render_all.sh skips the clip
+        o.write_text(txt, encoding='utf-8')
 print(f'built {len(names)} scenes')
