@@ -120,7 +120,7 @@ def main(job, img):
             continue
         if w.lower() not in blob and w.lower() not in script.lower():
             print(f'! "{w}" is neither in the photo records nor in the script: is it right?')
-        elif w.lower() not in blob and re.search(r'[IVX]+$|\d', w):
+        elif w.lower() not in blob and re.search(r'\s[IVX]+$|\d', w):  # the numeral is its own word: 'NAGASAKI' ends in I and is no type (Bockscar, 2026-12-03)
             print(f'!! "{w}" (a type/model) is not in any photo record: confirm the photo really shows it'); warn += 1
     # 4. year label
     years_tag = re.findall(r'1[0-9]{3}|20[0-9]{2}', spec.get('tag', ''))

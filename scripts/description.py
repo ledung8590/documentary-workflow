@@ -66,6 +66,7 @@ def clean_author(a, page):
     a = re.sub(r'(?:br|span|div)\s*/?>', ' ', a)  # cut-off tags ("Wikipediabr/>", film 89): YouTube refuses < and >
     a = re.sub(r'\s+', ' ', a.replace('<', ' ').replace('>', ' ')).strip()
     a = re.sub(r'^(?:Unknown author|unknown)(?:\s*(?:Unknown author|unknown))*', 'unknown author', a, flags=re.I)
+    a = re.sub(r'^No machine-readable author provided\.\s*(\S+) assumed.*$', r'\1', a)  # Commons boilerplate, cut off mid-word at 70 characters (Bockscar, 2026-12-03)
     a = re.split(r'\s*\((?:Original|Originaltext)|\s+—\s+|\.\s+\(', a)[0].strip()
     if 'Fortepan' in a:
         a = 'Fortepan'
@@ -179,11 +180,11 @@ def main():
         out += ['', L['src'], L['own']]
         if pd:
             out.append(f'{L["pd"]}: ' + ', '.join(names) + (', …' if len(names) < len(pd) else '') + '.')
+        curid = {}  # Commons page URL -> page id, from the search candidates (files named p-X-tag-K have no id in their name)
+        for cj in (d / 'media' / 'candidates').glob('*/candidates.json') if cc else ():
+            for c_ in json.loads(cj.read_text(encoding='utf-8'))['candidates']:
+                if c_.get('source') == 'commons' and str(c_.get('id', '')).isdigit(): curid[c_['page']] = c_['id']
         if cc and (a.cc_links or (a.no_links and shared_link)):
-            curid = {}  # Commons page URL -> page id, from the search candidates (files named p-X-tag-K have no id in their name)
-            for cj in (d / 'media' / 'candidates').glob('*/candidates.json'):
-                for c_ in json.loads(cj.read_text(encoding='utf-8'))['candidates']:
-                    if c_.get('source') == 'commons' and str(c_.get('id', '')).isdigit(): curid[c_['page']] = c_['id']
             ba_ = lambda i: re.sub(r'^((?:B \d+ )?Bild.+?) \(ID (\d+)\)$', r'https://commons.wikimedia.org/?curid=\2' if nosig else r'\1 https://commons.wikimedia.org/?curid=\2', i)  # Bundesarchiv: signature + its file link (link only when too long)
             ids_ = lambda v: sorted({ba_(i) if re.match(r'(?:B \d+ )?Bild.+ \(ID \d+\)$', i) else('https://commons.wikimedia.org/?curid=' + (i[3:] if i.startswith('ID ') else curid[i])) if (i.startswith('ID ') or i in curid) else i for i in v})
             short = lambda au: re.sub(r'\s+from\s+[^,]*', '', re.sub(r';.*$', '', au)).strip()[:48]
@@ -210,7 +211,8 @@ def main():
             elif not a.no_links:
                 out += ['Licences: ' + ' · '.join(f'{l} https://creativecommons.org/licenses/{deed[l]}/' for l in lics if l in deed)]
         elif cc and not compact:
-            out += [L['cc']] + [f'- {au}, {lic}: ' + ', '.join(sorted(set(ids))) for (au, lic), ids in sorted(cc.items(), key=lambda x: x[0][0].lower())]
+            # a file known by its page URL is named by its ID: --no-links stripped the URL and left 'CC BY-SA 4.0,_Kyoto,_….jpg' or no ID (Bockscar, 2026-12-03)
+            out += [L['cc']] + [f'- {au}, {lic}: ' + ', '.join(sorted({f'ID {curid[i]}' if i in curid else i for i in ids})) for (au, lic), ids in sorted(cc.items(), key=lambda x: x[0][0].lower())]
         elif cc:  # many CC authors (film 76: 124): one line per licence, authors only (author + licence is the attribution)
             by = {}
             for (au, lic), _ in cc.items():
