@@ -72,6 +72,37 @@ def colour(img):
             f'convert the background to greyscale before the lettering (labels may stay navy)'] if share > 0.15 else []
 
 
+HEROES = ROOT / 'templates' / 'archival' / 'thumb_heroes.json'  # the main subject of each delivered archival thumbnail, oldest first
+
+
+def hero(spec, film, registry=None):
+    """The main subject is a military figure in strong action or expression, and it is not the hero of the last 4 films
+    (user 2026-11-15 and 2026-12-01; film 2 Hiroshima, 2026-12-03, came with a B-29 again right after film 1's B-29: "chả khác
+    thum phiên trước", "có rule thum có nhân vật biểu cảm quân đội mạnh mẽ"). thumbrepeat compares layouts, not subjects, so the
+    spec states the hero: "hero": {"person": "tail gunner shouting into his microphone", "keys": ["tail gunner", "airman"]}.
+    `keys` are the one to three words a viewer would use for the main subject; a key shared with one of the last 4 films is a repeat."""
+    h = spec.get('hero')
+    if not isinstance(h, dict) or not str(h.get('person', '')).strip() or not h.get('keys'):
+        return ['!! the spec has no "hero": {"person": who is shown and what they do, "keys": [main-subject words]}: an archival thumbnail '
+                'shows a military figure in strong action or expression (shouting, aiming, running, a face under strain) in front of the '
+                "film's most violent picture; an aircraft, ship or cloud alone is not a hero"]
+    reg = registry if registry is not None else (json.loads(HEROES.read_text(encoding='utf-8')) if HEROES.exists() else [])
+    mine = {str(k).strip().lower() for k in h['keys']}
+    out = []
+    for e in [e for e in reg if e.get('film') != film][-4:]:
+        same = mine & {str(k).strip().lower() for k in e.get('keys', [])}
+        if same:
+            out.append(f'!! the hero repeats "{e["film"]}" ({", ".join(sorted(same))}): the main subject differs from the last 4 films')
+    return out
+
+
+def record_hero(spec, film):
+    """Called by the deliver gate once the thumbnail passes: the next films compare with this one."""
+    reg = [e for e in (json.loads(HEROES.read_text(encoding='utf-8')) if HEROES.exists() else []) if e.get('film') != film]
+    reg.append({'film': film, 'person': spec['hero']['person'], 'keys': list(spec['hero']['keys'])})
+    HEROES.write_text(json.dumps(reg, ensure_ascii=False, indent=1) + chr(10), encoding='utf-8')
+
+
 def main(job, img):
     d = Path(job) if Path(job).is_dir() else ROOT / 'projects' / job
     spec = json.loads(Path(img).with_suffix('.json').read_text(encoding='utf-8'))
@@ -80,6 +111,8 @@ def main(job, img):
     texts = {k: spec[k] for k in ('tag', 'kicker', 'title', 'title2', 'red', 'date') if spec.get(k)}
     texts.update({f'line{i + 1}': ln['text'] for i, ln in enumerate(spec.get('lines') or []) if ln.get('text')})  # layout "free" (thumb.py)
     warn = 0
+    for m in hero(spec, d.name):
+        print(m); warn += 1
     # 1. numbers and years
     for k, s in texts.items():
         for n in re.findall(r'\d[\d., ]*(?:\s*[–-]\s*\d[\d.,]*)?', s):

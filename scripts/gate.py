@@ -494,6 +494,11 @@ def deliver_checks(d, job, tl, video, story):
             if not story:
                 import thumbcheck
                 out += [('!!', 'thumb-colour', m[3:]) for m in thumbcheck.colour(thumbs[0])]
+                spec = load(d / 'thumbnail.json', {}) or {}  # the film's thumbnail spec (thumb.py); the hero is stated there
+                heroes = thumbcheck.hero(spec, d.name)
+                out += [('!!', 'thumb-hero', m[3:]) for m in heroes]
+                if not heroes:
+                    thumbcheck.record_hero(spec, d.name)
         except Exception as e:
             out.append(('!!', 'thumb-template:crash', f'thumbrepeat crashed: {type(e).__name__}: {e}'))
     return out

@@ -52,3 +52,17 @@ def test_retime_moves_word_anchored_sfx():
     timing['S001']['words'][1]['start'] = 5.0          # voice regenerated: the word moved
     T.retime(tl, timing)
     assert c['frame'] == round(4.95 * 24)
+
+
+def test_thumbnail_hero_is_a_person_and_new():
+    """An archival thumbnail states its hero (a military figure in action), and the hero is not one of the last 4 films'
+    (film 2 Hiroshima came with a B-29 again right after film 1's B-29, 2026-12-03)."""
+    import thumbcheck
+    reg = [{'film': 'f1', 'keys': ['b-29', 'bomber']}, {'film': 'f0', 'keys': ['tank']}]
+    assert thumbcheck.hero({}, 'f2', reg)  # no hero stated
+    assert thumbcheck.hero({'hero': {'person': '', 'keys': ['x']}}, 'f2', reg)
+    assert thumbcheck.hero({'hero': {'person': 'a B-29 drops the bomb', 'keys': ['B-29']}}, 'f2', reg)  # the last film's hero again
+    assert not thumbcheck.hero({'hero': {'person': 'tail gunner shouting', 'keys': ['airman']}}, 'f2', reg)
+    assert not thumbcheck.hero({'hero': {'person': 'a B-29 crew', 'keys': ['b-29']}}, 'f1', reg)  # the film's own entry is not a repeat
+    old = [{'film': f'o{i}', 'keys': ['k']} for i in range(4)]
+    assert not thumbcheck.hero({'hero': {'person': 'gunner', 'keys': ['b-29']}}, 'f9', reg[:1] + old)  # older than the last 4
