@@ -217,6 +217,12 @@ const K = {
   //   swept ear guards, 'bducap' = woodland patrol cap), 'polizei' (West German police 1980s: moss-green jacket, mustard shirt; hat 'polcap').
   //   Berlin 1989: ddrgrenze = Grenztruppen; ddrzoll = Zolluniform der Passkontrolleinheit. Use hat 'peaked'.
   //   adds it in THIS function (templates/archival kit), drawn the same way, so every later film has it.
+  //   since 2026-12-03 (Hiroshima film): 'jgirl' (1945 Japanese mobilized schoolgirl: white blouse with navy sailor collar + short tie,
+  //   o.sailor false = plain open neck; indigo kasuri monpe gathered at the ankles, o.monpe colour; white name tag on the chest),
+  //   'jboy' (middle-school boy in khaki kokumin-fuku: closed stand collar, breast pockets, white satchel strap (o.satchel false),
+  //   wound gaiters, name tag). Hats 'hachimaki' (white headband with a red sun disc, o.hinomaru false; draws the hair: bob for
+  //   jgirl/o.bob, crop for boys), 'zukin' (padded quilted air-raid hood over head and shoulders, o.capCol), 'gakubo' (black student
+  //   cap, short visor, brass badge). Boys: haircut 'cropped'.
   // Outdoor and night pictures in the paper look: fade the frame's edge into the paper so the film stays on its ground colour (lookcheck).
   // Call it last in draw(); keep light text inside x 140-1780, y 150-930.
   paperEdge(c, L) {
@@ -235,8 +241,9 @@ const K = {
       wehr: ['#5b6150', '#3d4a3a', '#1e1c18'], sov: ['#7c7550', '#6e6844', '#4a3424'], us: ['#6b6440', '#5c5636', '#4a4630'], tommy: ['#7a6a48', '#6a5c3e', '#5a4a30'], jap: ['#8a7a4a', '#7a6a40', '#5a4228'],
       navy: ['#1c2440', '#141a30', '#d8b450'], usaf: ['#3a4b6e', '#2c3a58', '#1a1c22'], astro: ['#e8e6e0', '#c9c6be', '#8a8a90'], cosmo: ['#e4e0d6', '#c0282d', '#8a8a90'], lab: ['#ecebe6', '#d8d6cf', '#3a3a40'], suit: ['#23262c', '#1a1c22', '#7a1f1a'], work: ['#4a4a52', '#3a3a40', '#2a2420'],
       union: ['#232c4a', '#1c2440', '#d8b450'], confed: ['#7d796e', '#6a665c', '#d8b450'], iraq: ['#5a5c3c', '#4c4e32', '#3a3424'], rum: ['#6e6244', '#5e5438', '#3a2c1e'],
-      ss: ['#5a5f4c', '#16120f', '#1e1c18'], frau: ['#4e463e', '#3e3832', '#2a2420'], ijn: ['#151a2a', '#0e1220', '#d8b450'], ijnrate: ['#1a2034', '#141a30', '#ece8e0'], kmrate: ['#161c2e', '#10152a', '#ece8e0'], usn: ['#8fa6c4', '#8296b2', '#232a3e'], flight: ['#5f6a4e', '#535d44', '#2a2a24'], kaiser: ['#6a6d58', '#525642', '#1e1c18'], sd: ['#666a66', '#16120f', '#16120f'], nsdap: ['#75705f', '#5e5a4c', '#1e1c18'], roman: ['#ece6d8', '#7a2a4a', '#7a2a4a'], robe: ['#9a2226', '#6a1418', '#6a1418'], guardia: ['#5a6548', '#4a543a', '#1e1c18'], bdu: ['#59603f', '#4a5236', '#26241a'], bundeswehr89: ['#63654f', '#565742', '#3d4132'], polizei: ['#46563f', '#3a4835', '#1e1c18'], ddrgrenze: ['#66675d', '#555b4d', '#292b25'], ddrnva: ['#666458', '#635e4d', '#29291e'], ddrzoll: ['#59615a', '#405447', '#262c26'], poilu: ['#8296ae', '#6c7f99', '#3a3428'] }[o.side || 'pru']).slice();
-    const MOD = ['wehr', 'sov', 'us', 'tommy', 'jap', 'iraq', 'rum', 'ss', 'kaiser', 'sd', 'guardia', 'bdu', 'polizei', 'ddrgrenze', 'ddrzoll', 'ddrnva', 'bundeswehr89'].includes(o.side), NEW = MOD || ['nsdap', 'roman', 'robe', 'frau', 'navy', 'suit', 'work', 'usaf', 'astro', 'cosmo', 'lab', 'union', 'confed', 'ijn', 'ijnrate', 'kmrate', 'usn', 'flight', 'poilu'].includes(o.side);
+      ss: ['#5a5f4c', '#16120f', '#1e1c18'], frau: ['#4e463e', '#3e3832', '#2a2420'], ijn: ['#151a2a', '#0e1220', '#d8b450'], ijnrate: ['#1a2034', '#141a30', '#ece8e0'], kmrate: ['#161c2e', '#10152a', '#ece8e0'], usn: ['#8fa6c4', '#8296b2', '#232a3e'], flight: ['#5f6a4e', '#535d44', '#2a2a24'], kaiser: ['#6a6d58', '#525642', '#1e1c18'], sd: ['#666a66', '#16120f', '#16120f'], nsdap: ['#75705f', '#5e5a4c', '#1e1c18'], roman: ['#ece6d8', '#7a2a4a', '#7a2a4a'], robe: ['#9a2226', '#6a1418', '#6a1418'], guardia: ['#5a6548', '#4a543a', '#1e1c18'], bdu: ['#59603f', '#4a5236', '#26241a'], bundeswehr89: ['#63654f', '#565742', '#3d4132'], polizei: ['#46563f', '#3a4835', '#1e1c18'], ddrgrenze: ['#66675d', '#555b4d', '#292b25'], ddrnva: ['#666458', '#635e4d', '#29291e'], ddrzoll: ['#59615a', '#405447', '#262c26'], poilu: ['#8296ae', '#6c7f99', '#3a3428'],
+      jgirl: ['#ece8de', '#1e2540', '#2b3350'], jboy: ['#7a6a46', '#665838', '#8a7a52'] }[o.side || 'pru']).slice();
+    const MOD = ['wehr', 'sov', 'us', 'tommy', 'jap', 'iraq', 'rum', 'ss', 'kaiser', 'sd', 'guardia', 'bdu', 'polizei', 'ddrgrenze', 'ddrzoll', 'ddrnva', 'bundeswehr89'].includes(o.side), NEW = MOD || ['nsdap', 'roman', 'robe', 'frau', 'navy', 'suit', 'work', 'usaf', 'astro', 'cosmo', 'lab', 'union', 'confed', 'ijn', 'ijnrate', 'kmrate', 'usn', 'flight', 'poilu', 'jgirl', 'jboy'].includes(o.side);
     if (o.side === 'flight' && !o.coat) C[0] = { usaf: '#5f6a4e', pvo: '#77745e', iaf: '#6a6c4a', irq: '#646a4c', jasdf: '#5a6450' }[o.air || 'usaf'];
     if (o.whites && (o.side === 'ijn' || o.side === 'usn')) { C[0] = '#eeebe2'; C[1] = '#e2ded4'; }
     if (o.side === 'confed' && o.butternut) C[0] = '#8c7148';
@@ -249,7 +256,7 @@ const K = {
     // skin fills the whole egg, coat is clipped to the lower part
     c.save(); egg(); c.clip();
     c.fillStyle = o.skin || '#f2d9c2'; c.fillRect(-160, -420, 320, 440);
-    const g = c.createLinearGradient(-130, 0, 130, 0); g.addColorStop(0, C[0]); g.addColorStop(0.6, C[0]); g.addColorStop(1, (o.whites && (o.side === 'ijn' || o.side === 'usn')) || o.side === 'aut' ? '#a29e94' : '#0b0e18');
+    const g = c.createLinearGradient(-130, 0, 130, 0); g.addColorStop(0, C[0]); g.addColorStop(0.6, C[0]); g.addColorStop(1, (o.whites && (o.side === 'ijn' || o.side === 'usn')) || o.side === 'aut' || o.side === 'jgirl' ? '#a29e94' : '#0b0e18');
     c.fillStyle = g; c.beginPath(); c.moveTo(-160, -205); c.quadraticCurveTo(0, -175, 160, -205); c.lineTo(160, 20); c.lineTo(-160, 20); c.fill();
     c.fillStyle = C[1]; c.fillRect(-160, -212, 320, 18);  // collar
     // chest tells the armies apart (1815): French habit-veste = wide white plastron with two button rows;
@@ -340,6 +347,34 @@ const K = {
       c.fillStyle = '#7a2a4a'; c.beginPath(); c.moveTo(-110, -206); c.quadraticCurveTo(-10, -120, 60, 10); c.lineTo(30, 10); c.quadraticCurveTo(-40, -110, -130, -190); c.closePath(); c.fill(); c.strokeStyle = 'rgba(90,80,60,0.45)'; c.lineWidth = 4; [0, 1, 2, 3].forEach(i => { c.beginPath(); c.moveTo(90 - i * 8, -190 + i * 26); c.quadraticCurveTo(20, -120 + i * 34, -30 + i * 12, 10); c.stroke(); });
     } else if (o.side === 'robe') {  // People's Court judge: wine-red robe, broad satin facings, white cravat
       c.fillStyle = '#6a1418'; c.fillRect(-58, -206, 34, 220); c.fillRect(24, -206, 34, 220); c.fillStyle = '#ece6d8'; c.beginPath(); c.moveTo(-18, -206); c.lineTo(18, -206); c.lineTo(10, -150); c.lineTo(-10, -150); c.closePath(); c.fill();
+    } else if (o.side === 'jgirl' || o.side === 'jboy') {  // Japanese mobilized students 1945 (学徒動員): white cloth name tag on the chest (name, school, blood type)
+      if (o.side === 'jgirl') {  // white blouse with a navy sailor collar (o.sailor false = plain open neck) over indigo monpe gathered at the ankles
+        const M = o.monpe || C[2], mg = c.createLinearGradient(-130, 0, 130, 0); mg.addColorStop(0, M); mg.addColorStop(0.6, M); mg.addColorStop(1, '#0b0e18');
+        c.fillStyle = mg; c.beginPath(); c.moveTo(-160, -86); c.quadraticCurveTo(0, -74, 160, -86); c.lineTo(160, 22); c.lineTo(-160, 22); c.fill();
+        c.fillStyle = 'rgba(225,225,238,0.30)'; for (let i = 0; i < 34; i++) { const kx = ((i * 67) % 260) - 130, ky = -66 + ((i * 29) % 78); c.fillRect(kx, ky, 9, 3); }  // kasuri flecks
+        c.fillStyle = 'rgba(0,0,0,0.32)'; c.fillRect(-160, -88, 320, 9);  // waist tie
+        c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -70); c.lineTo(0, 20); c.stroke();  // legs apart
+        c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 3; [-1, 1].forEach(sd => { for (let k = 0; k < 5; k++) { const bx = sd * (20 + k * 18); c.beginPath(); c.moveTo(bx, -40); c.quadraticCurveTo(bx + sd * 6, -22, bx - sd * 4, -6); c.stroke(); } });  // folds gathered at the ankle
+        c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(-160, -10, 320, 9);  // ankle cuffs
+        if (o.sailor !== false) {
+          c.fillStyle = C[1]; c.beginPath(); c.moveTo(-104, -206); c.lineTo(-48, -206); c.lineTo(0, -146); c.lineTo(48, -206); c.lineTo(104, -206); c.lineTo(104, -178); c.lineTo(0, -120); c.lineTo(-104, -178); c.closePath(); c.fill();
+          c.fillStyle = C[0]; c.beginPath(); c.moveTo(-34, -206); c.lineTo(0, -160); c.lineTo(34, -206); c.fill();  // blouse front under the collar
+          c.strokeStyle = '#ece8de'; c.lineWidth = 3; c.beginPath(); c.moveTo(-104, -188); c.lineTo(0, -130); c.lineTo(104, -188); c.stroke();  // one white line
+          c.fillStyle = '#16120f'; c.beginPath(); c.moveTo(-16, -136); c.lineTo(16, -136); c.lineTo(6, -120); c.lineTo(-6, -120); c.closePath(); c.fill(); c.beginPath(); c.moveTo(-6, -122); c.lineTo(-14, -94); c.lineTo(0, -100); c.lineTo(14, -94); c.lineTo(6, -122); c.closePath(); c.fill();  // short tie
+        } else { c.fillStyle = 'rgba(0,0,0,0.25)'; c.beginPath(); c.moveTo(-40, -206); c.lineTo(0, -160); c.lineTo(40, -206); c.fill(); c.fillStyle = o.skin || '#f2d9c2'; c.beginPath(); c.moveTo(-26, -206); c.lineTo(0, -172); c.lineTo(26, -206); c.fill(); }
+      } else {  // khaki national-civilian uniform (国民服): stand collar, breast pockets, one button row, satchel strap, wound gaiters (巻脚絆) at the bottom
+        c.fillStyle = C[2]; c.fillRect(-160, -54, 320, 76);
+        c.strokeStyle = 'rgba(40,30,16,0.45)'; c.lineWidth = 3; for (let k = 0; k < 6; k++) { [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(sd * 8, -46 + k * 12); c.lineTo(sd * 150, -56 + k * 12 + 10); c.stroke(); }); }  // puttee wraps
+        c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 6; c.beginPath(); c.moveTo(0, -54); c.lineTo(0, 22); c.stroke();
+        c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(-160, -60, 320, 8);  // jacket hem
+        c.fillStyle = C[1]; c.fillRect(-160, -216, 320, 22);  // stand collar, closed
+        c.fillStyle = 'rgba(0,0,0,0.18)'; [-1, 1].forEach(sd => { c.fillRect(sd * 62 - 30, -168, 60, 52); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(sd * 62 - 32, -170, 64, 13); c.fillStyle = 'rgba(0,0,0,0.18)'; });
+        c.fillStyle = '#4a3c24'; for (let i = 0; i < 5; i++) { c.beginPath(); c.arc(0, -186 + i * 26, 5, 0, 7); c.fill(); }
+        if (o.satchel !== false) { c.strokeStyle = '#e2dac4'; c.lineWidth = 11; c.beginPath(); c.moveTo(-100, -204); c.lineTo(96, -64); c.stroke(); }
+      }
+      const tx = o.side === 'jgirl' ? 36 : 34, ty = o.side === 'jgirl' ? -122 : -154;
+      c.fillStyle = '#f6f3ea'; c.fillRect(tx, ty, 62, 34); c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 2; c.strokeRect(tx, ty, 62, 34);
+      c.fillStyle = '#16120f'; for (let k = 0; k < 3; k++) c.fillRect(tx + 7, ty + 6 + k * 9, k === 1 ? 48 : 34, 4);  // name tag (ink lines)
     } else if (o.side === 'frau') {  // plain wool coat with a turned-down collar and three large buttons
       c.fillStyle = C[1]; c.beginPath(); c.moveTo(-70, -206); c.lineTo(0, -150); c.lineTo(70, -206); c.lineTo(48, -212); c.lineTo(0, -170); c.lineTo(-48, -212); c.closePath(); c.fill();
       c.fillStyle = '#1e1a16'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(14, -140 + i * 40, 8, 0, 7); c.fill(); }
@@ -741,6 +776,31 @@ const K = {
       if (o.visor) { c.fillStyle = 'rgba(30,34,44,0.88)'; c.beginPath(); c.moveTo(-96, -350); c.quadraticCurveTo(0, -364, 96, -350); c.lineTo(88, -262); c.quadraticCurveTo(0, -244, -88, -262); c.closePath(); c.fill(); c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 5; c.beginPath(); c.moveTo(-60, -334); c.quadraticCurveTo(-40, -300, -56, -276); c.stroke(); }
       if (o.mask) { c.fillStyle = '#4a4c44'; c.beginPath(); c.moveTo(-36, -276); c.quadraticCurveTo(0, -292, 36, -276); c.lineTo(26, -222); c.quadraticCurveTo(0, -210, -26, -222); c.closePath(); c.fill(); c.strokeStyle = '#3a3c36'; c.lineWidth = 12; c.beginPath(); c.moveTo(0, -214); c.quadraticCurveTo(30, -170, 20, -120); c.stroke(); }
       if ((o.air || 'usaf') === 'pvo') star(0, -404, 15, '#c0282d');
+    } else if (hat === 'hachimaki') {  // white headband tied round the forehead, red sun disc in front (o.hinomaru false = plain), knot tails at the side; hair on top
+      c.save(); egg(); c.clip(); c.fillStyle = { grey: '#a19d96', white: '#ece8e0', dark: '#3e2c1f', black: '#252023', brown: '#654634' }[o.hair || 'black'] || '#252023';
+      if (o.side === 'jgirl' || o.bob) { c.beginPath(); c.moveTo(-160, -420); c.lineTo(160, -420); c.lineTo(160, -236); c.lineTo(92, -236); c.lineTo(86, -340); c.quadraticCurveTo(0, -356, -86, -340); c.lineTo(-92, -236); c.lineTo(-160, -236); c.closePath(); c.fill(); }  // okappa bob
+      else { c.beginPath(); c.moveTo(-160, -420); c.lineTo(160, -420); c.lineTo(160, -330); c.quadraticCurveTo(0, -356, -160, -330); c.closePath(); c.fill(); c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(-160, -420, 320, 80); }  // close-cropped
+      c.fillStyle = '#f6f3ea'; c.beginPath(); c.moveTo(-160, -356); c.quadraticCurveTo(0, -382, 160, -356); c.lineTo(160, -328); c.quadraticCurveTo(0, -354, -160, -328); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(0,0,0,0.25)'; c.lineWidth = 2; c.stroke(); c.restore();
+      if (o.hinomaru !== false) { c.fillStyle = '#c0282d'; c.beginPath(); c.arc(0, -355, 11, 0, 7); c.fill(); }
+      c.fillStyle = '#f6f3ea'; c.strokeStyle = 'rgba(0,0,0,0.3)'; c.lineWidth = 2; [[[90, -348], [124, -296], [110, -290], [84, -336]], [[86, -342], [100, -284], [86, -282], [80, -334]]].forEach(pts => { c.beginPath(); pts.forEach(([px, py], k) => k ? c.lineTo(px, py) : c.moveTo(px, py)); c.closePath(); c.fill(); c.stroke(); });  // knot tails hanging at the side
+      c.beginPath(); c.ellipse(88, -344, 11, 10, 0, 0, 7); c.fill(); c.stroke();
+    } else if (hat === 'zukin') {  // padded air-raid hood (防空頭巾): quilted cloth over head and shoulders, face opening, ties under the chin; o.capCol
+      const zc = o.capCol || '#5e5246';
+      const hood = () => { c.beginPath(); c.moveTo(-132, -196); c.bezierCurveTo(-146, -470, 146, -470, 132, -196); c.quadraticCurveTo(0, -176, -132, -196); c.closePath(); c.moveTo(0, -362); c.bezierCurveTo(-88, -362, -92, -238, 0, -230); c.bezierCurveTo(92, -238, 88, -362, 0, -362); c.closePath(); };
+      c.fillStyle = zc; hood(); c.fill('evenodd'); c.strokeStyle = 'rgba(210,205,195,0.55)'; c.lineWidth = 3; c.stroke();
+      c.save(); hood(); c.clip('evenodd'); c.strokeStyle = 'rgba(0,0,0,0.36)'; c.lineWidth = 3.5;
+      for (let k = 1; k < 5; k++) { c.beginPath(); c.ellipse(0, -300, 82 + k * 14, 70 + k * 18, 0, Math.PI * 0.98, Math.PI * 2.02); c.stroke(); }  // quilting
+      c.fillStyle = 'rgba(255,255,255,0.12)'; c.beginPath(); c.ellipse(-60, -400, 40, 26, -0.4, 0, 7); c.fill(); c.restore();
+      c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -362); c.bezierCurveTo(-88, -362, -92, -238, 0, -230); c.bezierCurveTo(92, -238, 88, -362, 0, -362); c.stroke();
+      c.strokeStyle = zc; c.lineWidth = 7; c.beginPath(); c.moveTo(-40, -238); c.quadraticCurveTo(-10, -214, 0, -212); c.quadraticCurveTo(10, -214, 40, -238); c.moveTo(0, -212); c.lineTo(-10, -186); c.moveTo(0, -212); c.lineTo(12, -188); c.stroke();  // chin ties
+    } else if (hat === 'gakubo') {  // black student cap (学生帽): stiff round crown wider at the top, short black visor, brass school badge
+      c.fillStyle = felt(0, -450, 0, -364); c.beginPath(); c.moveTo(-92, -368); c.lineTo(-100, -428); c.quadraticCurveTo(0, -446, 100, -428); c.lineTo(92, -368); c.quadraticCurveTo(0, -360, -92, -368); c.closePath(); c.fill(); rim();
+      c.beginPath(); c.ellipse(0, -428, 100, 20, 0, 0, 7); c.fill(); rim();
+      c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(-92, -392, 184, 4);
+      c.fillStyle = '#0a0a0c'; c.beginPath(); c.moveTo(-82, -370); c.quadraticCurveTo(0, -386, 82, -370); c.quadraticCurveTo(70, -342, 0, -340); c.quadraticCurveTo(-70, -342, -82, -370); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.3)'; c.lineWidth = 3; c.beginPath(); c.moveTo(-50, -362); c.quadraticCurveTo(0, -370, 50, -362); c.stroke();  // visor shine
+      c.fillStyle = '#d8b450'; c.beginPath(); for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, rr = k % 2 ? 9 : 15; c.lineTo(Math.cos(a) * rr, -404 + Math.sin(a) * rr); } c.closePath(); c.fill();
     } else if (hat === 'fedora' || hat === 'flatcap') {  // civilian hats
       c.fillStyle = felt(0, -470, 0, -360);
       if (hat === 'fedora') { c.beginPath(); c.ellipse(0, -372, 140, 20, 0, 0, 7); c.fill(); rim(); c.beginPath(); c.moveTo(-78, -374); c.lineTo(-70, -452); c.quadraticCurveTo(0, -430, 70, -452); c.lineTo(78, -374); c.closePath(); c.fill(); rim(); c.fillStyle = '#16120f'; c.fillRect(-78, -396, 156, 16); }
