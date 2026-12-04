@@ -55,6 +55,9 @@ V4_LANGS = set(MINIMAX_VOICES) | set(VOICES)
 # Bên truyện cho lại giọng minimax us mặc định đi"; the eleven_v4 voice Brian had read the stories since 2026-11-16). Archival films and
 # the other story languages stay on eleven_v4; a job's brief.json voice still wins.
 STORY_MINIMAX = {'en'}
+# Vietnamese is read by Vbee.vn by default, every genre (user 2026-12-04: "từ giờ giọng mặc định việt nam sẽ là vbee"; Anh Tú Pro
+# (Beta)). Whole chunks like MiniMax (one per chapter, <= vbee.MAX_CHARS), Whisper cuts them; a job's brief.json voice still wins.
+VBEE_VOICES = {'vi': ('sg_male_anhtu_yt_24k-pre', 'Anh Tú Pro (Beta)')}
 MINIMAX_LANG = {'vi': 'Vietnamese', 'en': 'English', 'de': 'German', 'es': 'Spanish', 'fr': 'French', 'ja': 'Japanese'}
 EDGE_DB = -40.0          # clip head/tail must be quieter than this after trimming
 TRIM_DB = -42.0          # speech onset/offset threshold (10 ms RMS)
@@ -112,6 +115,9 @@ def doctor():
     left = ai84.credits()
     print(f'{"AI84 voice":10s} ' + (f'{left:,} credits left (the narration voice is paid from this balance; 1 character is about 1 credit)'
                                     if left is not None else 'balance not readable now: run `tts --run` anyway, AI84 itself refuses a job it cannot pay'))
+    import vbee
+    print(f'{"Vbee voice":10s} ' + ('credentials found (default Vietnamese narrator)' if vbee.configured()
+                                    else 'credentials MISSING: set user env VBEE_APP_ID / VBEE_ACCESS_TOKEN'))
     sys.exit(0 if ok else 1)
 
 
@@ -203,6 +209,9 @@ def ingest(folder, story=False, only=None):
             cfg['voice']['language_code'] = cfg['voice'].get('language_code') or cfg['language']
             # German and Japanese (films AND stories) use AI84 eleven_v4 (Robert Ranger / Koichi Yashiro): MiniMax LS_ĐỨC read a
             # third of the years as 'eintausendneunhundert...' (Stalingrad, user 2026-11-16 "v4 cả đi + cho cả nhật")
+            if cfg['voice'].get('provider', 'ai84') == 'ai84' and not cfg['voice'].get('voice_id') and cfg['language'] in VBEE_VOICES:
+                cfg['voice']['voice_id'], cfg['voice']['voice_name'] = VBEE_VOICES[cfg['language']]
+                cfg['voice'].update(provider='vbee', model='vbee', chunked=True, chunk_chars=0, audio_tags=False)
             mm_ok = cfg['language'] in MINIMAX_VOICES and (cfg['language'] not in V4_LANGS or (cfg.get('genre') == 'story' and cfg['language'] in STORY_MINIMAX))
             if cfg['voice'].get('provider', 'ai84') == 'ai84' and not cfg['voice'].get('voice_id') and mm_ok:
                 cfg['voice'].update(provider='minimax', voice_name=MINIMAX_VOICES[cfg['language']], model='speech-2.6-hd',
@@ -432,6 +441,8 @@ def v4_request(s, voice):
     MiniMax (cloned voices): plain text, one speed for the whole job, no per-sentence stretch: the voice's own reading is kept."""
     if voice.get('provider') == 'minimax':
         return minimax_text(s, voice), {'speed': float(voice.get('speed', 1.0))}
+    if voice.get('provider') == 'vbee':  # plain text, the voice's own reading, one speed
+        return (s.get('say') or spoken(s['text'])).strip(), {'speed': float(voice.get('speed', 1.0))}
     if voice.get('audio_tags') is False:  # v4 in whole chunks like MiniMax (user 2026-11-16): no emotion tag, one speed, no stretch
         return (s.get('say') or spoken(s['text'])).strip(), {'stability': 0.5, 'similarity_boost': 0.8, 'style': 0.35,
                                                              'speed': float(voice.get('speed', 1.0)), 'use_speaker_boost': True}
@@ -442,7 +453,7 @@ def v4_request(s, voice):
 
 
 def clip_key(s, voice):
-    if voice.get('provider') in ('ai84', 'minimax'):
+    if voice.get('provider') in ('ai84', 'minimax', 'vbee'):
         text, settings = v4_request(s, voice)
         return digest(text, voice['voice_id'], voice['model'], voice.get('language_code'), settings)
     from elevenlabs import SETTINGS, tts_text
@@ -452,7 +463,7 @@ def clip_key(s, voice):
 
 def clip_paths(d, s, voice, mock=False, cut=None):
     """cut: a clip cut from a chunked AI84 job (opt-in voice.chunked): 'c-' key, WAV."""
-    cut = (voice.get('provider') == 'minimax' or voice.get('provider') == 'ai84' and voice.get('chunked', False)) if cut is None else cut
+    cut = (voice.get('provider') in ('minimax', 'vbee') or voice.get('provider') == 'ai84' and voice.get('chunked', False)) if cut is None else cut
     key = ('mock-' if mock else 'c-' if cut else '') + clip_key(s, voice)
     base = d / 'voice' / 'clips' / f'{s["id"]}-{key}'
     return base.with_suffix('.wav' if mock or cut else '.mp3'), base.with_suffix('.json')
@@ -510,6 +521,8 @@ def tts(job, do_run=False, mock=False, only=None):
         return
     if voice.get('provider') == 'minimax':  # always whole chunks (max 10,000 chars per MiniMax job)
         return tts_ai84_chunked(d, cfg, voice, data, todo, do_run)
+    if voice.get('provider') == 'vbee':  # whole chunks; --only (voicecheck redo) sends each sentence alone
+        return tts_vbee_single(d, cfg, voice, sents, todo, do_run) if want else tts_ai84_chunked(d, cfg, voice, data, todo, do_run)
     if voice.get('provider') == 'ai84':
         if voice.get('chunked', False) and not want:
             return tts_ai84_chunked(d, cfg, voice, data, todo, do_run)
@@ -622,7 +635,8 @@ def voice_chunks(voice, data):
     further only if voice.chunk_chars (default 0 = no limit) would be exceeded. Each sentence keeps its own emotion tag
     inside the chunk text."""
     starts = {c['sentence'] for c in data.get('chapters', []) if c.get('sentence')}
-    limit = int(voice.get('chunk_chars') or (9500 if voice.get('provider') == 'minimax' else 0)); chunks, cur, n = [], [], 0
+    import vbee
+    limit = int(voice.get('chunk_chars') or {'minimax': 9500, 'vbee': vbee.MAX_CHARS}.get(voice.get('provider'), 0)); chunks, cur, n = [], [], 0
     for s in data['sentences']:
         tagged = v4_request(s, voice)[0]
         if cur and (s['id'] in starts or (limit and n + len(tagged) + 1 > limit)):
@@ -642,7 +656,7 @@ def chunk_request(sents, voice):
         tg = v4_request(s, voice)[0]
         sp = minimax_text(s, voice) if voice.get('provider') == 'minimax' else s.get('say') or spoken(s['text'])
         tagged += sep + tg; plain += sep; spans.append((len(plain), len(plain) + len(sp))); plain += sp
-    if voice.get('provider') == 'minimax':
+    if voice.get('provider') in ('minimax', 'vbee'):
         return tagged, plain, spans, {'speed': float(voice.get('speed', 1.0))}
     # one job has one speed: it is read at 1.0 and each cut clip gets its own emotion speed afterwards (stretch_speech)
     settings = {'stability': 0.5, 'similarity_boost': 0.8, 'style': 0.35, 'speed': 1.0, 'use_speaker_boost': True}
@@ -666,7 +680,9 @@ def tts_ai84_chunked(d, cfg, voice, data, todo, do_run):
     the quietest point between sentences, with real character timings; each clip then gets its own emotion speed. The Whisper model starts loading before the
     first AI84 job is sent and is released (process exit) when the last chunk is cut. AI84's own transcript is never
     used. Per-sentence mode: brief voice.chunked = false."""
-    import ai84, whisper_align as WA
+    import ai84, vbee, whisper_align as WA
+    vb = voice.get('provider') == 'vbee'
+    who = 'Vbee' if vb else 'AI84'
     want = {s['id'] for s in todo}
     chunks = [c for c in voice_chunks(voice, data) if any(s['id'] in want for s in c)]
     reqs = []
@@ -676,14 +692,17 @@ def tts_ai84_chunked(d, cfg, voice, data, todo, do_run):
         vkey = voice.get('voice_name') if voice.get('provider') == 'minimax' else voice['voice_id']
         key = digest(tagged, vkey, voice['model'], voice.get('language_code'), settings)
         reqs.append({'n': i, 'sents': cs, 'tagged': tagged, 'plain': plain, 'spans': spans, 'settings': settings,
-                     'audio': d / 'voice' / 'chunks' / f'{cs[0]["id"]}-{key}.mp3'})
+                     'audio': d / 'voice' / 'chunks' / f'{cs[0]["id"]}-{key}.{"wav" if vb else "mp3"}'})
     chars = sum(len(r['tagged']) for r in reqs)
-    print(f'{len(todo)} sentences in {len(reqs)} AI84 jobs (one per chapter'
-          f'{", max " + str(voice["chunk_chars"]) + " chars" if voice.get("chunk_chars") else ""}) via {voice["model"]} / {voice.get("voice_name") or voice["voice_id"]}: {chars} chars (~same in AI84 credits)')
+    print(f'{len(todo)} sentences in {len(reqs)} {who} jobs (one per chapter'
+          f'{", max " + str(voice["chunk_chars"]) + " chars" if voice.get("chunk_chars") else ""}) via {voice["model"]} / {voice.get("voice_name") or voice["voice_id"]}: '
+          f'{chars} chars (~same in {who} {"characters" if vb else "credits"})')
     for r in reqs[:3]:
         print(f'  {r["sents"][0]["id"]}..{r["sents"][-1]["id"]} ({len(r["tagged"])} chars): {r["tagged"][:110]}...')
     if not do_run:
-        import ai84
+        if vb:
+            print('Vbee credentials: ' + ('found' if vbee.configured() else 'NOT FOUND (set user env VBEE_APP_ID / VBEE_ACCESS_TOKEN)'))
+            print(f'dry run: add --run (Whisper medium loads first, then the Vbee jobs go out)'); return
         left = ai84.credits()
         if left is not None:
             print(f'AI84 balance: {left:,} credits ' + ('(enough: run it)' if left >= sum(len(r["tagged"]) for r in reqs) else '(NOT enough for this film: tell the user to top up AI84)'))
@@ -699,7 +718,9 @@ def tts_ai84_chunked(d, cfg, voice, data, todo, do_run):
 
     def gen(r):
         if not r['audio'].exists():
-            if mm:
+            if vb:
+                _, cost = vbee.tts(r['tagged'], voice['voice_id'], r['settings']['speed'], r['audio'])
+            elif mm:
                 _, cost = ai84.tts_minimax(r['tagged'], voice['voice_id'], voice['model'], r['settings']['speed'],
                                            MINIMAX_LANG.get(lang), r['audio'])
             else:
@@ -719,17 +740,48 @@ def tts_ai84_chunked(d, cfg, voice, data, todo, do_run):
                 try:
                     r, cost = f.result(); total += cost or 0
                     weak += cut_chunk(d, voice, r, worker, lang)
-                    print(f'  chunk {r["n"]}/{len(reqs)} {r["sents"][0]["id"]}..{r["sents"][-1]["id"]} ok ({cost} credits), '
+                    print(f'  chunk {r["n"]}/{len(reqs)} {r["sents"][0]["id"]}..{r["sents"][-1]["id"]} ok ({cost} {"Vbee characters" if vb else "credits"}), '
                           f'cut into {len(r["sents"])} clips', flush=True)
                 except RuntimeError as e:
                     failed.append(r['sents'][0]['id']); print(f'  chunk {r["n"]} FAILED: {e}', flush=True)
     finally:
         worker.close()
-    print(f'done, {total} AI84 credits' + (f'; {len(failed)} chunks failed, rerun to retry (finished chunks are cached)' if failed else ''))
+    print(f'done, {total} {who} {"characters" if vb else "credits"}' + (f'; {len(failed)} chunks failed, rerun to retry (finished chunks are cached)' if failed else ''))
     if weak:
         print('CHECK THESE SENTENCES (little of the script was heard: skipped or misread by the voice?):\n  ' + '\n  '.join(weak))
     if not failed:
         mark(d, 'tts', model=voice['model'], provider=voice.get('provider', 'ai84'), chunked=True, weak=len(weak))
+
+
+def tts_vbee_single(d, cfg, voice, sents, todo, do_run):
+    """Redo of chosen sentences (`tts --only`, voicecheck): each sentence is its own Vbee request, then cut exactly like a
+    one-sentence chunk (levelled, Whisper timings), so it replaces the clip the chunk gave."""
+    import vbee, whisper_align as WA
+    reqs = []
+    for s in todo:
+        sp, settings = v4_request(s, voice)
+        key = digest('single', sp, voice['voice_id'], settings)
+        reqs.append({'n': len(reqs) + 1, 'sents': [s], 'tagged': sp, 'plain': sp, 'spans': [(0, len(sp))], 'settings': settings,
+                     'audio': d / 'voice' / 'chunks' / f'{s["id"]}-1-{key}.wav'})
+    print(f'{len(reqs)} sentences, each its own Vbee job via {voice.get("voice_name") or voice["voice_id"]}: '
+          f'{sum(len(r["plain"]) for r in reqs)} chars')
+    if not do_run:
+        print('dry run: add --run'); return
+    (d / 'voice' / 'chunks').mkdir(parents=True, exist_ok=True)
+    worker = WA.WhisperWorker(voice, log=lambda m: print('  ' + m, flush=True))
+    lang = (voice.get('language_code') or cfg.get('language') or 'auto')[:2]
+    total, weak = 0, []
+    try:
+        for r in reqs:
+            if not r['audio'].exists():
+                _, cost = vbee.tts(r['plain'], voice['voice_id'], r['settings']['speed'], r['audio']); total += cost
+            weak += cut_chunk(d, voice, r, worker, lang)
+            print(f'  {r["sents"][0]["id"]} ok', flush=True)
+    finally:
+        worker.close()
+    print(f'done, {total} Vbee characters')
+    if weak:
+        print('CHECK THESE SENTENCES:\n  ' + '\n  '.join(weak))
 
 
 CHUNK_LUFS = -18.5   # every TTS chunk is levelled to this before it is cut into sentence clips

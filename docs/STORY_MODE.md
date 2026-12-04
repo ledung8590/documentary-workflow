@@ -16,7 +16,7 @@ The `.srt` here is the **timing the images were made for** (one image per `secon
 Optional `input/<name>.json` (or `job.json` in the folder): `title`, `language`, `voice`, and `"story": {"grade": "archival|film|modern|none", "seconds_per_image": 8, "music": true, "card_sfx": true, "title_card": true}`.
 
 ## Language and market
-`ingest` detects the script language (ja / vi / es / de / en; `language` overrides) and picks the narrator (`VOICES` in `doc.py`: en Brian, es Alberto, de Robert Ranger, vi Tung Dang, ja Koichi Yashiro). Every on-screen word follows it: title, `CHAPTER`/`CHƯƠNG`/`CAPÍTULO`/`KAPITEL`, cards, subtitles.
+`ingest` detects the script language (ja / vi / es / de / en; `language` overrides) and picks the narrator (`VOICES` in `doc.py`: en Brian, es Alberto, de Robert Ranger, vi Vbee Anh Tú Pro (Beta), ja Koichi Yashiro). Every on-screen word follows it: title, `CHAPTER`/`CHƯƠNG`/`CAPÍTULO`/`KAPITEL`, cards, subtitles.
 
 ## Voice
 **US English stories are read by the user's MiniMax cloned voice LS_US** (user 2026-11-29: "Khán giả US họ chê giọng này. Bên truyện cho lại giọng minimax us mặc định đi"; `STORY_MINIMAX` in doc.py, set at `ingest --story`), in whole chunks cut into sentences by Whisper. Stories in other languages use AI84 eleven_v4 in whole chunks without emotion tags, with the language's voice from `VOICES` in doc.py (user 2026-11-16); a job's brief.json `voice` overrides either. The script must pass `storycheck.py` before any voice, so the voice is always generated here, never outside.

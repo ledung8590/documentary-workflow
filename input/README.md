@@ -12,7 +12,7 @@ Bạn không cần gen giọng hay SRT trước. Pipeline tự làm các việc 
   | ES | Alberto Rodríguez - Serious, Narrative |
   | DE | Robert Ranger - Cool Storyteller |
   | JA | Koichi Yashiro - Deep Cinematic (`4oeIbMTUt5QeJy4ZX1FC`) |
-  | VI | Tung Dang - Deep, Warm and Resonant |
+  | VI | Vbee.vn Anh Tú Pro (Beta) (`sg_male_anhtu_yt_24k-pre`, từ 2026-12-04) |
 
 - **Gen từng câu, mỗi câu có thẻ cảm xúc** (`[dramatic]`, `[thoughtful]`…). Câu nào chưa ưng thì gen lại riêng câu đó.
 - **Tự xuất phụ đề** `voice.srt`: mỗi dòng tối đa 42 ký tự, căn đúng giọng. Không cần qua app khác.

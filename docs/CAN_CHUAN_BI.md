@@ -4,7 +4,7 @@
 
 ## 0. Cập nhật mới nhất: chỉ cần bỏ file `.txt`
 - Từ nay, đầu vào mặc định là kịch bản `input/<ten>.txt`. Pipeline tự gen giọng qua API AI84 (Eleven v4, có thẻ cảm xúc) và tự xuất SRT, nên không phải qua app gen voice và không tốn thêm một lần gen để lấy SRT.
-- Ngôn ngữ đầu ra theo đúng kịch bản. Giọng mặc định: US là Brian, ES là Alberto Rodríguez, VI là Tung Dang. Muốn thêm ngôn ngữ thì đưa mình voice ID.
+- Ngôn ngữ đầu ra theo đúng kịch bản. Giọng mặc định: US là Brian, ES là Alberto Rodríguez, VI là Anh Tú Pro (Beta) bên Vbee.vn. Muốn thêm ngôn ngữ thì đưa mình voice ID.
 - Chi phí: khoảng 1 credit AI84 cho mỗi ký tự. Phim 45 phút tiếng Anh khoảng 40.000 ký tự, tức khoảng 40.000 credit AI84.
 - Phần 1 bên dưới chỉ áp dụng khi bạn đã có sẵn WAV+SRT.
 
