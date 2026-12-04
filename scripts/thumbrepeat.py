@@ -4,6 +4,7 @@ the same layout: portrait strip left, small white line, huge red word bottom rig
 
   PY scripts/thumbrepeat.py NEW.jpg              against the last archival thumbnails (evidence/*/video/*.jpg)
   PY scripts/thumbrepeat.py NEW.jpg --story      against stories/published/thumbs/*.jpg
+  PY scripts/thumbrepeat.py NEW.jpg --paper      against the paper films' thumbnails (output/<film>/*.jpg, films in scenes/paper/LOG.md)
   PY scripts/thumbrepeat.py NEW.jpg --sheet OUT.jpg   also write NEW next to the last ones at small size, to look at
 
 What is compared is the LAYOUT, not the subject: on a 32x18 grid, where the red emphasis sits, where the bright lettering
@@ -58,8 +59,14 @@ def similarity(x, y):
     return 0.30 * red + 0.30 * text + 0.20 * dark + 0.20 * tone, red
 
 
-def previous(story=False, skip=None):
-    """Earlier thumbnails, newest first."""
+def previous(story=False, skip=None, paper=False):
+    """Earlier thumbnails, newest first. Paper films are their own channel: only their own earlier thumbnails count."""
+    if paper:
+        import paper as PAPER
+        log = ROOT / 'scenes' / 'paper' / 'LOG.md'
+        films = [r['film'] for r in PAPER.log_rows(log)] if log.exists() else []
+        fs = [f for film in films for f in (ROOT / 'output' / film).glob('*.jpg')]
+        return sorted([f for f in fs if skip is None or f.resolve() != Path(skip).resolve()], key=lambda f: f.stat().st_mtime, reverse=True)
     pat = 'stories/published/thumbs/*.jpg' if story else 'evidence/*/video/*.jpg'
     fs = [f for f in ROOT.glob(pat) if f.name.lower() != 'thumbnail.jpg' or len(list(f.parent.glob('*.jpg'))) == 1]  # the renamed copy stands for the film
     if os.name == 'nt':  # evidence folders carry the full script title: paths over 260 chars need the long-path prefix (film 196)
@@ -68,11 +75,11 @@ def previous(story=False, skip=None):
     return [f for f in fs if skip is None or f.resolve() != Path(skip).resolve()]
 
 
-def check(new, story=False, last=LAST, quiet=False):
+def check(new, story=False, last=LAST, quiet=False, paper=False):
     """[(level, id, message)] for the gate; prints the same lines."""
     mine = maps(new); out = []; same_red = []
-    for f in previous(story, new)[:last]:
-        s, red = similarity(mine, maps(f)); who = (f.parent.parent.name if not story else f.stem)[:60]
+    for f in previous(story, new, paper)[:last]:
+        s, red = similarity(mine, maps(f)); who = (f.parent.name if paper else f.parent.parent.name if not story else f.stem)[:60]
         if red >= RED_SAME:
             same_red.append(who)
         if s >= HARD:
@@ -89,8 +96,8 @@ def check(new, story=False, last=LAST, quiet=False):
     return out
 
 
-def sheet(new, out, story=False, last=LAST):
-    tw, th = 384, 216; fs = [Path(new)] + previous(story, new)[:last]
+def sheet(new, out, story=False, last=LAST, paper=False):
+    tw, th = 384, 216; fs = [Path(new)] + previous(story, new, paper)[:last]
     im = Image.new('RGB', (tw * len(fs), th), 'black')
     for i, f in enumerate(fs):
         im.paste(Image.open(f).convert('RGB').resize((tw, th)), (i * tw, 0))
@@ -101,7 +108,7 @@ if __name__ == '__main__':
     sys.stdout.reconfigure(encoding='utf-8', errors='replace')
     if len(sys.argv) < 2:
         sys.exit(__doc__)
-    story = '--story' in sys.argv
+    story, paper = '--story' in sys.argv, '--paper' in sys.argv
     if '--sheet' in sys.argv:
-        sheet(sys.argv[1], sys.argv[sys.argv.index('--sheet') + 1], story)
-    sys.exit(1 if any(o[0] == '!!' for o in check(sys.argv[1], story)) else 0)
+        sheet(sys.argv[1], sys.argv[sys.argv.index('--sheet') + 1], story, paper=paper)
+    sys.exit(1 if any(o[0] == '!!' for o in check(sys.argv[1], story, paper=paper)) else 0)

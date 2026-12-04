@@ -11,7 +11,7 @@ Read `GEMINI.md` (how this workspace maps onto Antigravity and Codex) and `AGENT
 - Script review before any voice credit: `/kiem-duyet-kich-ban <script> --auto --giay` (it also rewrites the opening into a hook). Fix the script yourself and report before/after; never shorten it.
 - Shot list: written by sub-agents in parallel, one sentence range each, from `scenes/paper/VOCAB.md` (`docs/PAPER_MODE.md` step 4). Data only, never new scene code.
 - Before the review: `PY scripts\gate.py JOB studio` until PASS, then `PY scripts\doc.py studio JOB`. Tell the user in Vietnamese what to check and END THE TURN.
-- After the user approves in chat: `PY scripts\export.py JOB`, then `PY scripts\gate.py JOB deliver --video FILE` until PASS, and add the film's row to `scenes/paper/LOG.md`.
+- After the user approves in chat: `PY scripts\export.py JOB`, the thumbnail `PY scripts\paper_thumb.py JOB` and the description (`docs/PAPER_MODE.md` step 9), then `PY scripts\gate.py JOB deliver --video FILE` until PASS, and add the film's row to `scenes/paper/LOG.md`.
 
 Always reply in Vietnamese; the film's own text follows the script language.
 

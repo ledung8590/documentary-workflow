@@ -487,7 +487,7 @@ def deliver_checks(d, job, tl, video, story, paper=False):
         try:
             sys.path[:0] = [str(ROOT / 'scripts')]
             import thumbrepeat
-            out += thumbrepeat.check(thumbs[0], story, quiet=True)
+            out += thumbrepeat.check(thumbs[0], story, quiet=True, paper=paper)
             if len(thumbs) > 1:  # user 2026-12-01: variants and old versions left in output/ ("ra tận mấy thum làm output loạn")
                 out.append(('!!', 'thumb-extra', f'{len(thumbs)} .jpg next to the video: output/ holds ONE thumbnail; '
                             f'move variants and old versions to projects/<id>/qa/ ({", ".join(f.name[-24:] for f in thumbs[1:4])})'))

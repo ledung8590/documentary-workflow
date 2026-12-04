@@ -121,7 +121,11 @@ def main():
     a = ap.parse_args()
     d = ROOT / 'projects' / a.job
     tl = json.loads((d / 'timeline.json').read_text(encoding='utf-8'))
-    lang = (json.loads((d / 'brief.json').read_text(encoding='utf-8')).get('language') or 'en')[:2]
+    brief = json.loads((d / 'brief.json').read_text(encoding='utf-8'))
+    lang = (brief.get('language') or 'en')[:2]
+    paper = brief.get('genre') == 'giay'   # paper-cut analysis films: no archival media, no maps, no chapter cards
+    if paper and not a.chapters:
+        sys.exit('a paper film has no chapter cards: write the chapters yourself (--chapters FILE, "0:00 title" per line, from the script)')
     L = T.get(lang, T['en'])
     tags = [t.strip() for t in a.tags.split(',') if t.strip()]
     if len(tags) != 7:
@@ -131,7 +135,7 @@ def main():
         sys.exit(f'need 7 one-word hashtags like #ColdWar, got {hashtags}')
     used = {c['src'] for t in tl['tracks'] if t['id'] == 'video' for c in t['clips'] if c.get('src')} | {u for t in tl['tracks'] for c in t['clips'] for u in c.get('uses', [])}  # photos drawn inside a JS scene (film 6)
     rows = []
-    for line in (d / 'LICENSES.md').read_text(encoding='utf-8').splitlines():
+    for line in ((d / 'LICENSES.md').read_text(encoding='utf-8') if (d / 'LICENSES.md').exists() else '').splitlines():
         if line.startswith('| media/'):
             c = [x.strip() for x in line.split('|')]
             if c[1] in used and not c[1].startswith('media/map-'):
@@ -177,6 +181,17 @@ def main():
         out = [intro, '', L['ch'], *chapter_lines]
         if note:
             out += ['', note]
+        if paper:   # user 2026-12-04: our own paper-cut pictures; money and pension advice gets a plain "ask the office" line
+            own = {'vi': 'Lời bình, hình minh họa cắt giấy và hoạt hình: tác phẩm gốc của kênh.',
+                   'en': 'Narration, paper-cut illustrations and animation: original work of this channel.'}
+            care = {'vi': 'Thông tin trong video mang tính tham khảo, theo quy định tại thời điểm làm video. Trước khi quyết định, '
+                          'hãy hỏi cơ quan bảo hiểm xã hội nơi bạn sống.',
+                    'en': 'This video is general information, based on the rules in force when it was made. Before you decide, '
+                          'ask the social insurance office where you live.'}
+            fx = {'vi': 'Hiệu ứng âm thanh: ElevenLabs (giấy phép thương mại).', 'en': 'Sound effects: ElevenLabs (commercial licence).'}
+            out += ['', care.get(lang, care['en']), '', L['src'], own.get(lang, own['en']), fx.get(lang, fx['en']),
+                    '', ' '.join(hashtags), '', 'TAGS', ', '.join(tags)]
+            return '\n'.join(out).replace('<', '').replace('>', '')
         out += ['', L['src'], L['own']]
         if pd:
             out.append(f'{L["pd"]}: ' + ', '.join(names) + (', …' if len(names) < len(pd) else '') + '.')
