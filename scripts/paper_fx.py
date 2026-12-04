@@ -84,6 +84,20 @@ def scene_shot(shot, start, end, timing):
         words.append(w)
     if 'words' in s:
         s['words'] = words
+    for w in s.get('who') or []:                          # expression change on a word
+        if isinstance(w.get('then'), dict) and w['then'].get('at'):
+            w['then'] = {'emo': w['then'].get('emo'), 't': round(rel(w['then']['at']), 3)}
+    if s.get('punch'):                                    # quick push-in on a word (hook shots)
+        k = rel(s['punch'])
+        s['punchT'] = round(k, 3) if 0.0 <= k < length else None
+        if s['punchT'] is None:
+            note = f'{s["id"]}: punch {s["punch"]} is outside the shot: no push-in'
+    if s.get('hook') is None and start < PAPER.HOOK_S:
+        s['hook'] = True
+        if start < 0.05:
+            s['enter'] = False   # 0:00 shows the person already there (no empty set as the film's first frame)
+    if not s.get('dev'):
+        return s, None, note
     dev = s['dev']; key = None
     if dev.get('at'):
         key = rel(dev['at'])
@@ -115,8 +129,8 @@ def write_stubs(d, sj, spans, timing, fps, kit=''):
     is rewritten only when its text changes."""
     out = []; (d / 'paper').mkdir(exist_ok=True)
     for s in sj.get('shots') or []:
-        if not s.get('dev') or s.get('id') not in spans:
-            continue
+        if s.get('id') not in spans or not (s.get('dev') or spans[s['id']][0] < PAPER.HOOK_S):
+            continue   # animated clips: device shots, and every shot of the opening (hook)
         a, b = spans[s['id']]; seconds = round(round((b - a) * fps) / fps, 4)
         shot, key, note = scene_shot(s, a, b, timing)
         text = stub_text(shot, sj.get('film') or {}, seconds); p = d / 'paper' / f'{s["id"]}.js'
@@ -162,8 +176,9 @@ SOUND = {  # event kind -> (sound in assets/sfx, seconds played, dB under the vo
     'strike': ('pencil', 1.5, 16, None),        # a word is struck through
     'tag': ('paperslap', 1.0, 16, None),        # a word tag is put down
     'divider': ('paperslide', 1.5, 14, None),   # the divider of a split shot
+    'punch': ('paperslap', 1.0, 16, None),      # the camera's push-in on a word (hook shots)
 }
-RANK = ('flip', 'years', 'gauge', 'cover', 'tabs', 'strike', 'tag', 'divider')   # what survives the thinning first
+RANK = ('flip', 'years', 'gauge', 'punch', 'cover', 'tabs', 'strike', 'tag', 'divider')   # what survives the thinning first
 # set -> bed. Empty on purpose (user 2026-12-04: the market bed and the other set beds were noisy for a 55+ audience);
 # only the opening keeps one very quiet room tone so 0:00 is not silent. Put a set back here only if the user asks.
 AMBIENCE = {}
@@ -209,6 +224,10 @@ def events(sj, spans, timing):
             add(dev['kind'], an, a + key)
         if s.get('layout') == 'split':
             add('divider', sa, a + 0.15)
+        if s.get('punch'):
+            an, t = PAPER.anchor(s['punch'], timing)
+            if a <= t < b:
+                add('punch', an, t)
     return sorted(out, key=lambda e: e['t'])
 
 

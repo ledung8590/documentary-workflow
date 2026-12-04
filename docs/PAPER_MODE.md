@@ -27,6 +27,7 @@ Third path beside `/genvideo` (archival, `docs/WORKFLOW.md`) and `/gentruyen` (s
 - On-screen words: only what the narration says in that shot, at most 4 short items. Never invent data, dates, amounts or names; never write real people's names.
 - Emotion follows meaning (worried at a risk or a wrong belief, surprised at a correction, glad at a benefit, thinking at a question); change pose or emotion between neighbouring shots of the same person.
 - Devices about one every 30-45 s; the first shot is a strong human picture, never a title card.
+- **The opening 30 s is a hook** (user 2026-12-04, "hook mà tĩnh quá"): a shot every 2.5-4.5 s, at least 2 `punch`/`dev` beats on the striking words, faces that react (`who[].then`). Those shots render as animated clips (rise, drop-in, pop, push); `scenes/paper/VOCAB.md` "The opening". Gate ids `paper-hook-slow`, `paper-hook-open`, `paper-hook-flat`.
 - Variety (`doc.py paper check`): no (layout, set) run over 6 shots, at least 3 of the 5 layouts, no picture signature over 8 times. Across films, change cast presets, accent+frame and the opening set (`scenes/paper/LOG.md`).
 - When the vocabulary cannot express a sentence, write a plain substitute and list it in the report; the kit gets the missing piece later, not bespoke scene code.
 

@@ -135,7 +135,9 @@
       if (w.slot != null) { const ok = layout === 'board' ? ['left', 'right'] : sd ? Object.keys(sd.slots) : ['left', 'right', 'center'];
         if (layout !== 'table' && !ok.includes(w.slot)) unknown(id, 'slot', w.slot, ok); }
       const c0 = cast[w.p];
-      return { key: w.p, preset: c0.preset, look: w.look ? Object.assign({}, c0.look, w.look) : c0.look, age: +(w.age ?? c0.age ?? AGE0[c0.preset] ?? 50), pose, emo, hold, slot: w.slot, facing: w.facing, turn: w.turn, seed: i * 2 + (String(w.p).charCodeAt(0) % 3) };
+      // then: {"emo", "at"} the person changes expression on that word (animated shots; paper_fx turns "at" into seconds "t")
+      let then = null; if (w.then) { if (!P.EMO[w.then.emo]) unknown(id, 'emotion', w.then.emo + ' (then)', Object.keys(P.EMO)); then = { emo: w.then.emo, t: typeof w.then.t === 'number' ? w.then.t : null }; }
+      return { key: w.p, preset: c0.preset, look: w.look ? Object.assign({}, c0.look, w.look) : c0.look, age: +(w.age ?? c0.age ?? AGE0[c0.preset] ?? 50), pose, emo, then, hold, slot: w.slot, facing: w.facing, turn: w.turn, seed: i * 2 + (String(w.p).charCodeAt(0) % 3) };
     });
     // props
     const props = (shot.props || []).map(p => parseProp(id, p));
@@ -188,7 +190,10 @@
     }
     if (shot.cam != null && !CAMS.includes(shot.cam)) unknown(id, 'cam', shot.cam, CAMS);
     const labels = shot.labels == null ? [] : [].concat(shot.labels).map(String);
-    return { id, layout, sets, who, props, words, dev, labels, q: shot.q ?? null, busy: words.length > 0 || !!dev };
+    // hook: an opening shot (paper_fx sets it on the shots of the first 30 s): people rise onto the stage, things drop in, words pop
+    // one after another, the camera pushes harder; punchT: seconds of a quick push-in on a word ("punch" anchor, resolved by paper_fx)
+    return { id, layout, sets, who, props, words, dev, labels, q: shot.q ?? null, busy: words.length > 0 || !!dev,
+      hook: !!shot.hook, enter: shot.enter !== false, punchT: typeof shot.punchT === 'number' ? shot.punchT : null };
   }
   P.checkShot = (shot, film) => { checkFilm(film); check(shot, film); };
   // every problem of a shots.json as [{id, error}] (empty = fine)
@@ -216,9 +221,12 @@
   // arguments of P.puppet for an actor at this moment (dyn: years passed, reaction, time)
   function puppetArgs(S, a, dyn) {
     let who = P.people[a.preset](a.age + (dyn.years || 0), a.look); if (a.seat === 'bike') who = Object.assign({}, who, { hat: 'helmet' });
-    const emotion = dyn.react > 0 && S.dev && S.dev.react ? [a.emo, S.dev.react, dyn.react] : a.emo;
+    let emotion = dyn.react > 0 && S.dev && S.dev.react ? [a.emo, S.dev.react, dyn.react] : a.emo;
+    if (a.then && a.then.t != null && dyn.t != null && dyn.t > a.then.t) emotion = [a.emo, a.then.emo, ease(clamp((dyn.t - a.then.t) / 0.35))];
     return { who, scale: a.scale, facing: a.facing, pose: a.q, emotion, t: dyn.t == null ? undefined : dyn.t, seed: a.seed, turn: a.turn, look: 0.35, hold: a.hold_ && a.hold_.ring && dyn.t != null ? Object.assign({}, a.hold_, { t: dyn.t }) : a.hold_, holdF: a.holdF_ };
   }
+  // hook shots: a puppet is pushed up onto the stage from below (staggered, with a small overshoot), as in a paper theatre
+  const rise = (S, a, dyn) => S.hook && S.enter && dyn.anim ? (1 - back(clamp((dyn.t - 0.05 - 0.14 * (a.seed % 3)) / 0.5))) * 620 : 0;
   const measure = (S, a) => P.puppet(MC, a.x, a.y, puppetArgs(S, a, { years: S.dev && S.dev.kind === 'years' ? S.dev.delta * S.dev.still : 0, react: 1 }));
   function seat(c, a) { if (a.seat === 'bike') P.props.motorbike(c, a.x + a.facing * 85 * a.scale, a.y, 1.9 * a.scale, { flip: a.facing < 0, color: [PAL.terracotta, PAL.moss, PAL.blue][a.seed % 3] });
     else if (a.seat === 'chair') P.props.chair(c, a.x, a.y, a.scale, { flip: a.facing < 0 }); else P.props.stool(c, a.x, a.y, a.scale, { color: a.seed % 2 ? PAL.terracotta : PAL.blue }); }
@@ -377,11 +385,11 @@
     if (pl.plain) {
       L(0, () => { piece(c, rect(-400, -300, 2720, 1700), '#EADBBD', { lift: 0, seed: 1 });
         pl.acts.forEach((a, i) => piece(c, rrect(a.x - 400, 90, 800, 1500, 46), ['#D9B98A', '#B9C2A2'][(i + a.seed) % 2], { seed: 10 + i, lift: 1.4 })); });
-      L(1, () => pl.acts.forEach(a => P.puppet(c, a.x, a.y, puppetArgs(S, a, dyn))));
+      L(1, () => pl.acts.forEach(a => P.puppet(c, a.x, a.y + rise(S, a, dyn), puppetArgs(S, a, dyn))));
       return;
     }
     const cam = dyn.drift ? { x: pl.cam.x, y: pl.cam.y, zoom: pl.cam.zoom * (1 + 0.035 * dyn.drift) } : pl.cam;
-    const put = (c2, list) => list.forEach(a => { if (a.autoSeat) seat(c2, a); P.puppet(c2, a.x, a.y, puppetArgs(S, a, dyn)); });
+    const put = (c2, list) => list.forEach(a => { if (a.autoSeat) seat(c2, a); P.puppet(c2, a.x, a.y + rise(S, a, dyn), puppetArgs(S, a, dyn)); });
     P.zOnly = o.only == null ? null : z => bucket(z) === o.only;
     P.sets[S.sets[0]](c, dyn.t ?? 2, cam, c2 => {
       for (const p of S.props) { const sl = p.at && sd.slots[p.at], x = sl ? sl.x : p.at && !isNaN(+p.at) ? +p.at : sd.slots.right.x + 170; FLOOR[p.kind](c2, x, (sl && sl.y) || sd.y, 0.95, p.args); }
@@ -420,9 +428,9 @@
     const plain = (c2, i) => { const col = [['#EBD3A6', '#C9B08A'], ['#BFCBC0', '#9FA896']][i];
       L(0, () => { piece(c2, rect(i ? pl.mid - 60 : -500, -400, 1500, 1900), col[0], { lift: 0, seed: i + 1 }); piece(c2, rect(i ? pl.mid - 60 : -500, FEET - 220, 1500, 26), shade(col[0], -0.12), { lift: 0.6, seed: i + 3 });
         piece(c2, rect(i ? pl.mid - 60 : -500, FEET - 90, 1500, 900), col[1], { lift: 1.4, seed: i + 5 }); });
-      L(1, () => pl.halves[i].acts.forEach(a => { if (a.autoSeat) seat(c2, a); P.puppet(c2, a.x, a.y, puppetArgs(S, a, dyn)); })); };
+      L(1, () => pl.halves[i].acts.forEach(a => { if (a.autoSeat) seat(c2, a); P.puppet(c2, a.x, a.y + rise(S, a, dyn), puppetArgs(S, a, dyn)); })); };
     const half = i => { const h = pl.halves[i]; if (!h.set) return { draw: c2 => plain(c2, i) };
-      const put = (c2, list) => list.forEach(a => { if (a.autoSeat) seat(c2, a); P.puppet(c2, a.x, a.y, puppetArgs(S, a, dyn)); });
+      const put = (c2, list) => list.forEach(a => { if (a.autoSeat) seat(c2, a); P.puppet(c2, a.x, a.y + rise(S, a, dyn), puppetArgs(S, a, dyn)); });
       return { set: h.set, cam: h.cam, dx: h.dx, actors: c2 => put(c2, h.acts.filter(a => !a.behind)), opts: Object.assign({}, SETS[h.set].opts, { behind: c2 => put(c2, h.acts.filter(a => a.behind)) }) }; };
     P.zOnly = o.only == null ? null : z => bucket(z) === o.only;
     P.splitSets(c, dyn.t ?? 2, { mid: pl.mid, left: half(0), right: half(1), divider: 0 });
@@ -464,7 +472,7 @@
   function drawTable(c, S, dyn, o, L) {
     const pl = S.plan; if (o.only === 3) return;
     P.zOnly = o.only == null ? null : z => bucket(z) === o.only;
-    P.sets.table(c, dyn.t ?? 2, pl.cam, c2 => { for (const cl of pl.cells) if (!cl.dev) cl.def.draw(c2, cl.cx, cl.cy, cl.s, cl.deg, cl.args, dyn.t ?? undefined);
+    P.sets.table(c, dyn.t ?? 2, pl.cam, c2 => { pl.cells.forEach((cl, i) => { if (!cl.dev) cl.def.draw(c2, cl.cx, cl.cy - (S.hook && S.enter && dyn.anim ? (1 - back(clamp((dyn.t - 0.05 - 0.16 * i) / 0.45))) * 1000 : 0), cl.s, cl.deg, cl.args, dyn.t ?? undefined); });
       for (const a of pl.acc) { if (a.kind === 'teacup') P.props.teacup(c2, a.x, a.y, a.s); if (a.kind === 'pencil') P.pencil(c2, a.x, a.y, a.deg); } },
       { hide: { envelope: true, booklet: true, notes: true, calendar: true, cup: true } });
     P.zOnly = null;
@@ -508,8 +516,8 @@
     const pl = S.plan, ac = ACCENT[(S.film && S.film.accent) || 'indigo']; if (o.only === 3) return;
     L(0, () => { piece(c, rect(-400, -300, 2720, 1700), '#EADBBD', { lift: 0, seed: 1 }); piece(c, rrect(110, 80, 1700, 900, 46), ac.soft, { seed: 10, lift: 1.2 });
       piece(c, rect(-500, 800, 2920, 700), '#C7AE88', { seed: 5, lift: 1.4 }); });
-    L(1, () => pl.acts.forEach(a => { if (a.autoSeat) seat(c, a); P.puppet(c, a.x, a.y, puppetArgs(S, a, dyn)); }));
-    L(2, () => pl.figs.forEach(f => TPROP[f.p.kind].draw(c, f.x, f.y, f.s, f.deg, f.p.args, dyn.t ?? undefined)));
+    L(1, () => pl.acts.forEach(a => { if (a.autoSeat) seat(c, a); P.puppet(c, a.x, a.y + rise(S, a, dyn), puppetArgs(S, a, dyn)); }));
+    L(2, () => pl.figs.forEach((f, i) => TPROP[f.p.kind].draw(c, f.x, f.y - (S.hook && S.enter && dyn.anim ? (1 - back(clamp((dyn.t - 0.2 - 0.16 * i) / 0.45))) * 1000 : 0), f.s, f.deg, f.p.args, dyn.t ?? undefined)));
   }
 
   // ---------- plan (static geometry of a shot: camera, actors, device spot, word places), cached per shot object
@@ -547,7 +555,7 @@
   function drawTop(c, S, dyn) {
     const pl = S.plan, t = dyn.t, ac = ACCENT[(S.film && S.film.accent) || 'indigo'];
     (pl.labels || []).forEach((l, i) => { const p = dyn.anim ? back((t - 0.5 - i * 0.6) / 0.4) : 1; if (p > 0) at(c, l.x, l.y, l.deg, 0.5 + 0.5 * p, () => P.plaque(c, l.text, 0, 0, { size: 50, color: PAL.paper, lift: 1.5, seed: 31 + i })); });
-    (pl.words || []).forEach(w => { const p = dyn.anim && w.t != null ? back((t - w.t) / 0.45) : 1, st = !w.strike ? 0 : dyn.anim && w.strikeT != null ? clamp((t - w.strikeT) / 0.24) : 1; drawWord(c, S, w, p, st, t); });
+    (pl.words || []).forEach((w, i) => { const wt = w.t ?? (S.hook ? 0.45 + 0.3 * i : null), p = dyn.anim && wt != null ? back((t - wt) / 0.45) : 1, st = !w.strike ? 0 : dyn.anim && w.strikeT != null ? clamp((t - w.strikeT) / 0.24) : 1; drawWord(c, S, w, p, st, t); });
     if (pl.marker) P.marker(c, pl.marker[0], pl.marker[1], S.q, 1, -2, { color: ac.c === PAL.ochre ? PAL.indigo : ac.c });
     const k0 = P.SH.k; P.SH.k = 1; P.frame(c, FRAME[(S.film && S.film.frame) || 'kraft']); P.finish(c); P.SH.k = k0;
   }
@@ -562,7 +570,13 @@
   P.drawShot = (c, shot, film, o = {}) => {
     const S = prep(shot, film), only = o.only, L = (n, fn) => { if (only == null || only === n) fn(); }, dyn = dynOf(S, o), k0 = P.SH.k;
     c.save();
-    try { LAY[S.layout][1](c, S, dyn, o, L); if (S.dev) L(2, () => drawDev(c, S, dyn)); L(3, () => drawTop(c, S, dyn)); }
+    try {
+      const k = dyn.anim && S.hook ? 1 + 0.07 * dyn.drift + (S.punchT != null ? 0.14 * ease(clamp((dyn.t - S.punchT) / 0.28)) : 0) : 1;
+      c.save();
+      if (k !== 1) { const b = (S.plan.bx || [])[0], f = b ? [b.head[0], b.head[1] + 60] : [960, 500]; c.translate(f[0], f[1]); c.scale(k, k); c.translate(-f[0], -f[1]); }
+      LAY[S.layout][1](c, S, dyn, o, L); if (S.dev) L(2, () => drawDev(c, S, dyn));
+      c.restore();
+      L(3, () => drawTop(c, S, dyn)); }
     finally { P.zOnly = null; P.SH.k = k0; c.restore(); }
   };
   // an animated shot for the JS scene path: window.SCENE = P.shotScene(shot, film, duration)

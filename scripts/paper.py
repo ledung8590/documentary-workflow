@@ -21,6 +21,10 @@ MAX_SHOT, MIN_SHOT = 40.0, 2.0
 # A shot with an animated device is rendered as a JS clip for its whole length (1.4 s of rendering per second):
 # 2026-12-04 a device shot left as the last entry of a 5-minute shot list stretched to 27 minutes. Keep them short.
 MAX_DEV = 20.0
+# The opening (user 2026-12-04: "hook mà tĩnh quá, sao giữ chân được"): every shot that starts in the first HOOK_S seconds is an
+# animated clip (people rise onto the stage, things drop in, words pop, harder push, `punch` push-in on a word), at most
+# HOOK_MAX s long, the first one a person, and at least HOOK_PUNCH punches or devices in it.
+HOOK_S, HOOK_MAX, HOOK_PUNCH = 30.0, 4.5, 2
 SIG_MAX, RUN_MAX, LAYOUTS_MIN = 8, 6, 3   # variety inside one film (PLAN "Variety guard")
 # still-image moves (render_fx.custom_box): zoom changes at most 8 %, the frame centre moves at most 4 % of the width
 CAMS = {
@@ -104,7 +108,7 @@ def structure(sj, timing, dur):
             if w.get('p') not in cast:
                 out.append(('!!', f'paper-cast:{sid}', f'{sid}: character "{w.get("p")}" is not in film.cast ({", ".join(cast) or "empty"})'))
         for where, a in [(f'words "{w.get("tag", "")}" {key}', w[key]) for w in s.get('words') or [] for key in ('at', 'strike') if w.get(key)] + \
-                        ([('dev at', s['dev']['at'])] if (s.get('dev') or {}).get('at') else []):
+                        ([('dev at', s['dev']['at'])] if (s.get('dev') or {}).get('at') else []) +                         ([('punch', s['punch'])] if s.get('punch') else []) +                         [(f'then of {w.get("p")}', w['then']['at']) for w in s.get('who') or [] if isinstance(w.get('then'), dict) and w['then'].get('at')]:
             try:
                 anchor(a, timing)
             except ValueError as e:
@@ -193,6 +197,15 @@ def check(job, quiet=False):
                 finds.append(('!!', f'paper-long:{i}', f'{i} is on screen {n:.1f} s (limit {MAX_SHOT:g}): split it'))
             elif n < MIN_SHOT:
                 finds.append(('!!', f'paper-short:{i}', f'{i} is on screen {n:.1f} s (under {MIN_SHOT:g}): join it with a neighbour or move its anchor'))
+        hook = [(r[0], a) for r, a in zip(rows, starts) if a < HOOK_S]
+        for (s, a), (i, n) in zip(hook, lens):
+            if n > HOOK_MAX:
+                finds.append(('!!', f'paper-hook-slow:{i}', f'{i} opens the film and stays {n:.1f} s (hook: at most {HOOK_MAX:g} s per shot in the first {HOOK_S:g} s): split it'))
+        if hook and not hook[0][0].get('who'):
+            finds.append(('!!', 'paper-hook-open', f'{hook[0][0].get("id")} opens the film without a person: the first picture is a face'))
+        beats = sum(1 for s, _ in hook if s.get('punch') or s.get('dev'))
+        if hook and beats < HOOK_PUNCH:
+            finds.append(('!!', 'paper-hook-flat', f'the first {HOOK_S:g} s have {beats} punch/device moment(s): at least {HOOK_PUNCH} (`punch` on the striking word)'))
         finds += variety(sj, d)
         if not quiet and lens:
             print(f'paper: {len(lens)} shots over {dur:.1f} s, average {sum(n for _, n in lens) / len(lens):.1f} s '

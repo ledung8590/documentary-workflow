@@ -11,6 +11,12 @@ import paper as P
 DUR = 62.0
 
 
+@pytest.fixture(autouse=True)
+def no_hook(monkeypatch):
+    """The made-up films are one minute long: the opening rules have their own tests (test_hook_*)."""
+    monkeypatch.setattr(P, 'HOOK_S', 0.0)
+
+
 def timing():
     """Six sentences of 10 s, five words each, two seconds apart inside the sentence."""
     return {f'S{k + 1:03d}': {'start': 10.0 * k + 0.5, 'end': 10.0 * k + 9.5,
@@ -165,3 +171,15 @@ def test_gate_paper_job_skips_the_archival_only_checks(tmp_path, monkeypatch):
     assert run_gate(d, monkeypatch) == {'overlay-text:ran', 'paper-shots'}
     (d / 'brief.json').write_text('{"genre": "story", "story": {"old_film": false}}', encoding='utf-8')
     assert not any(i.startswith(('paper', 'template', 'open-')) for i in run_gate(d, monkeypatch))   # story verdicts unchanged
+
+
+def test_hook_rules(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, 'HOOK_S', 30.0)
+    slow = film([shot(1, 'S001', 'table', None, who=[], props=['booklet']), shot(2, 'S002'), shot(3, 'S003'), shot(4, 'S004', 'board', None), shot(5, 'S005', 'split'), shot(6, 'S006')])
+    got = ids(project(tmp_path, slow))
+    assert {'paper-hook-open', 'paper-hook-flat', 'paper-hook-slow:P001', 'paper-hook-slow:P002', 'paper-hook-slow:P003'} <= set(got)
+    fast = film([shot(1, 'S001', punch='S001 "hai"'), shot(2, 'S001 "mươi"', 'close', who=[{'p': 'B', 'pose': 'think', 'emo': 'worried', 'then': {'emo': 'surprised', 'at': 'S001 "năm"'}}]),
+                 shot(3, 'S001 "đóng"', 'board', None, punch='S001 "đóng"'), shot(4, 'S002', 'split'), shot(5, 'S002 "hai"', 'table', None, who=[], props=['booklet']),
+                 shot(6, 'S002 "mươi"', 'stage'), shot(7, 'S002 "năm"', 'close'), shot(8, 'S002 "đóng"', 'board', None), shot(9, 'S003', 'split'),
+                 shot(10, 'S003 "hai"'), shot(11, 'S003 "mươi"', 'table', None, who=[], props=['booklet']), shot(12, 'S003 "năm"', 'close'), shot(13, 'S003 "đóng"', 'board', None), shot(14, 'S004', 'split')])
+    assert not [i for i in ids(project(tmp_path, fast)) if i.startswith('paper-hook')]

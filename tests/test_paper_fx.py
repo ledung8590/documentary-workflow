@@ -5,6 +5,15 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import paper_fx as F
 
+import pytest
+import paper as PAPER
+
+
+@pytest.fixture(autouse=True)
+def no_hook(monkeypatch):
+    monkeypatch.setattr(PAPER, 'HOOK_S', 0.0)
+
+
 FILM = {'cast': {'A': {'preset': 'xoi', 'age': 55}}, 'accent': 'indigo', 'frame': 'kraft'}
 
 
@@ -126,3 +135,13 @@ def test_place_swaps_the_still_and_replaces_only_its_own_sfx(tmp_path):
     tl['tracks'][0]['clips'][1].update({'src': 'media/paper/P002.jpg', 'kind': 'photo', 'start': 11.0})   # the cut moved meanwhile
     assert 'P002 moved' in F.place(tl, d, {'P001': (0.0, 10.5), 'P002': (10.5, 20.5)}, stubs, [])
     assert tl['tracks'][0]['clips'][1]['kind'] == 'photo'
+
+
+def test_hook_shots_become_animated_clips(tmp_path, monkeypatch):
+    monkeypatch.setattr(PAPER, 'HOOK_S', 30.0)
+    sj = shots(); sj['shots'][0].update(punch='S001 "mươi"', who=[{'p': 'A', 'pose': 'stand', 'emo': 'calm', 'then': {'emo': 'surprised', 'at': 'S001 "năm"'}}])
+    st = F.write_stubs(tmp_path, sj, SPANS, timing(), 24, 'kit1')
+    assert [s['id'] for s in st] == ['P001', 'P002', 'P003']          # the opening (start < 30 s) and the device shots
+    s, key, note = F.scene_shot(sj['shots'][0], 0.0, 10.5, timing())
+    assert s['hook'] and s['punchT'] == 4.5 and s['who'][0]['then'] == {'emo': 'surprised', 't': 6.5} and key is None and note is None
+    assert 'punch' in [e['kind'] for e in F.events(sj, SPANS, timing())]

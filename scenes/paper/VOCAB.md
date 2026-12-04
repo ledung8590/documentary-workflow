@@ -24,6 +24,15 @@ Exact values accepted by `scenes/paper/shot.js`. Anything else stops the run wit
 `id`, `at`, `layout`, `set`, `who[]`, `props[]`, `words[]`, `dev`, `cam`, `q`, `labels`.
 - `q`: number shown on the question marker (top left). `labels`: two texts, split only.
 - `cam`: push | push_left | push_right | pan_left | pan_right | pull
+- `punch`: anchor (`S004 "330"`): a quick push-in on that word, with a soft paper slap. The striking word of a sentence: a number, a deadline, a loss.
+- `who[].then`: `{"emo": "surprised", "at": "S001 \"120\""}` the person's expression changes on that word (animated shots only; the still keeps `emo`).
+
+## The opening (first 30 s, `paper.py` checks it)
+Every shot that starts in the first 30 s is rendered as an animated clip: people rise onto the stage, table things drop in one after
+another, words pop in, the camera pushes harder. Write it like a trailer, not like the rest of the film:
+- a shot every 2.5-4.5 s (`paper-hook-slow` over 4.5 s); the first shot a person's face (`paper-hook-open`), never a board or table;
+- at least 2 beats (`punch` or `dev`) in the 30 s (`paper-hook-flat`), on the most surprising words;
+- give the people `then` so their face reacts on the word; change layout almost every shot.
 
 ## Layouts
 | layout | set | people | notes |
