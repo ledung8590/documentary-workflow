@@ -3,7 +3,7 @@ puppet drawn by the kit, redrawn richer by the image model (no text in the pictu
 Vietnamese diacritics are always right: torn paper strips (cream with ink, or the accent colour with cream) and an optional
 red ink stamp. Unlike the doodle channels of the niche (stick figures, yellow comic letters): a real paper diorama.
 
-  PY scripts/paper_thumb.py JOB                 projects/JOB/thumbnail.json -> output/JOB/thumbnail.jpg (+ qa/thumb-small.jpg)
+  PY scripts/paper_thumb.py JOB                 projects/JOB/thumbnail.json -> output/JOB/<input script name>.jpg (+ qa/thumb-small.jpg)
   PY scripts/paper_thumb.py JOB --new-bg        draw another background (the old ones stay in qa/)
 
 thumbnail.json:
@@ -148,7 +148,12 @@ def main():
     else:
         bg = bgs[-1]
     film = json.loads((d / 'shots.json').read_text(encoding='utf-8-sig')).get('film', {}) if (d / 'shots.json').exists() else {}
-    out = ROOT / 'output' / d.name / 'thumbnail.jpg'
+    # named like the input script, as /genvideo delivers (docs/WORKFLOW.md "Names"; user 2026-12-04 "name file output phải y bên genvideo")
+    src = json.loads((d / 'state.json').read_text(encoding='utf-8')).get('source') if (d / 'state.json').exists() else None
+    out = ROOT / 'output' / d.name / f'{Path(src).stem if src else d.name}.jpg'
+    for old in out.parent.glob('*.jpg'):   # output/ holds ONE thumbnail (gate thumb-extra); older ones go to qa/
+        if old != out:
+            old.replace(qa / old.name)
     letter(bg, spec, ACCENT.get(film.get('accent'), ACCENT['terracotta']), out, qa / 'thumb-small.jpg')
     print(f'{out}\nlook at {qa / "thumb-small.jpg"} (320x180): the face clear, every line readable')
     sys.path.insert(0, str(ROOT / 'scripts'))
