@@ -1,15 +1,17 @@
 # Archival documentary production workspace
 
-**Two separate paths. Pick one per job and never mix them:**
+**Three separate paths. Pick one per job and never mix them:**
 
 | Command | Job | Doc | Picture | Tools |
 |---|---|---|---|---|
 | `/genvideo`, `/gendoc` | archival history documentary | `docs/WORKFLOW.md` | real archival media, maps, JS scenes | `doc.py plan` → `templates/archival/` (plan.py, gen_sound.py, _kit.js) |
 | `/gentruyen` | fiction story over the user's own images | `docs/STORY_MODE.md` | the user's images, one per story beat | `ingest --story`, `doc.py story` |
+| `/gengiay` | analysis film drawn as a paper-cut puppet theatre (first channel: Vietnamese elderly life) | `docs/PAPER_MODE.md` | code-drawn paper stills from `shots.json`, layered parallax, a few animated devices | `scripts/paperstills.mjs`, `doc.py paper`, `scenes/paper/` |
 
 - `/genvideo` never uses `doc.py story` or the user's AI images, and never reduces the film to one picture per sentence: that is the story layout, and on 2026-10-31 it gave an archival film a "crude slideshow" right after a story run.
 - `/gentruyen` never runs archival search, fact-check, "(illustrative)" labels, `doc.py plan`, `dollcheck`, `description.py` CC lists or `evidence.py`.
-- A job's `brief.json` `genre: story` marks a story job; anything else is archival. When a session switches commands, re-read the other path's doc before the first step.
+- `/gengiay` never runs archival search, licences, "(illustrative)" labels, `doc.py plan`, `doc.py story` or bespoke scene code per sentence: a shot is one line of data.
+- A job's `brief.json` `genre: story` marks a story job, `genre: giay` a paper job; anything else is archival. When a session switches commands, re-read the other path's doc before the first step.
 
 Execute the chosen path as far as its built stages go. Do not merely explain it.
 

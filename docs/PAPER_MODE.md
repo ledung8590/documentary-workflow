@@ -1,0 +1,34 @@
+# Paper mode (`/gengiay`): paper-cut puppet analysis films
+
+Third path beside `/genvideo` (archival, `docs/WORKFLOW.md`) and `/gentruyen` (story, `docs/STORY_MODE.md`). Never mix them.
+
+- **What it makes:** an analysis film (first channel: Vietnamese elderly life, pensions, health, family money, viewers 55+) drawn entirely as a paper-cut puppet theatre: flat paper pieces with grain and soft shadows, no outlines, layered parallax, burned-in subtitles. No archival media, no licences, no "(illustrative)" labels, no fact-check stage.
+- **How it stays fast:** a shot is ONE line of data in `projects/<id>/shots.json`, never scene code. Each shot is drawn once as a still (`scripts/paperstills.mjs`, about 0.4 s); the renderer moves its layers; only shots with a `dev` (number card, gauge, calendar, tabs, covered card, tiers, sum, pipes) become short animated clips. Measured 2026-12-04: 65 shots for 5 minutes written in ~7 min by one agent; picture render for 32 minutes ~5 min on the GPU.
+- **It is analysis, not story** (user 2026-12-04): show whoever the narration talks about in each passage. There are no fixed protagonists.
+- **Sound** (user 2026-12-04, "fx chợ ồn"): no set ambience beds, one quiet room tone at 0:00, a few soft paper sounds on device moments and word tags (`scripts/paper_fx.py`). Do not add beds back unless the user asks.
+
+## Steps
+
+0. **Start gate:** run every command that may ask for permission first, while the user is there (as `docs/WORKFLOW.md` 0).
+1. **Ingest:** script in `input/<name>.txt`, then `PY scripts/doc.py ingest --only <name>`, then add `"genre": "giay"` to `projects/<id>/brief.json`. Do not re-ingest from an edited input afterwards: ingest rewrites `brief.json` and drops the genre.
+2. **Script review:** `/kiem-duyet-kich-ban projects/<id>/script.txt --auto`. Fix it yourself and report the before/after table; never shorten or restructure the script. App-written analysis scripts contradict their own figures (2026-12-04: 7 fixes in one 32-minute script), so read the contradiction findings carefully.
+3. **Voice:** `doc.py split`, `doc.py tts` (dry run), `doc.py tts --run`, `doc.py assemble`, `PY scripts/voicecheck.py <id> --run` until nothing is open. The voice is final before any shot is timed.
+4. **Shot list (sub-agents, 3-4 in parallel):** split the sentences into ranges of about 8 minutes. Each agent reads `scenes/paper/VOCAB.md` and writes only its range into its own file `projects/<id>/shots-partN.json` (ids P001.. per part); you merge them in order and renumber into `shots.json` with one `film` header for the whole film (cast presets, the sets this film uses, `accent`, `frame`). Brief each agent with the writing rules below.
+5. **Stills:** `node scripts/paperstills.mjs <id> --check`, then `--sheet`. Look at every contact sheet (`media/paper/sheet*.jpg`) and fix weak shots in the data (`--only P012,P013` redraws a few).
+6. **Timeline, device clips, SFX:** `PY scripts/doc.py paper <id> check` until no `!!`, then `PY scripts/doc.py paper <id> apply` (stills with layers, animated device clips, sound).
+7. **Gates and draft:** `PY scripts/gate.py <id> plan` until PASS, `PY scripts/doc.py build <id> --only picture`, then `PY scripts/gate.py <id> studio` until PASS.
+8. **Studio review, hard stop:** `PY scripts/doc.py studio <id>`. Tell the user in Vietnamese what to check and END THE TURN.
+9. **After approval:** `PY scripts/export.py <id>`, description, `PY scripts/gate.py <id> deliver --video FILE` until PASS. Add one row to `scenes/paper/LOG.md` (`| film | cast presets | accent | frame | opening set |`), which the variety check reads for the next film.
+   - *Planned, not built:* a thumbnail style and thumbnail-repeat pool of its own for this channel, and an evidence pack. Say so plainly; do not improvise with the archival thumbnail rules.
+
+## Writing shots (give this to every shot-writing agent)
+- Follow the narration sentence by sentence; anchors are `S012` or `S012 "word"`. A number or a rule lands on a person's face, hands or a paper object whenever possible; board shots that are only words are the exception, not the habit.
+- Pace: a new shot every 4-9 s on average, none under 2.5 s, none over 15 s. A shot with `dev` stays under 20 s (`paper-dev-long`), with `dev.at` on the exact word.
+- On-screen words: only what the narration says in that shot, at most 4 short items. Never invent data, dates, amounts or names; never write real people's names.
+- Emotion follows meaning (worried at a risk or a wrong belief, surprised at a correction, glad at a benefit, thinking at a question); change pose or emotion between neighbouring shots of the same person.
+- Devices about one every 30-45 s; the first shot is a strong human picture, never a title card.
+- Variety (`doc.py paper check`): no (layout, set) run over 6 shots, at least 3 of the 5 layouts, no picture signature over 8 times. Across films, change cast presets, accent+frame and the opening set (`scenes/paper/LOG.md`).
+- When the vocabulary cannot express a sentence, write a plain substitute and list it in the report; the kit gets the missing piece later, not bespoke scene code.
+
+## Code map
+`scenes/paper/` kit (`shot.js` draws one entry, `VOCAB.md`), `scripts/paperstills.mjs` (stills, layers, sheets), `scripts/paper.py` (check, timeline), `scripts/paper_fx.py` (device clips through `scripts/jsscene.mjs --engine paper`, SFX), `scripts/render.py` `Layered` (parallax). Tests: `tests/test_paper.py`, `tests/test_paper_fx.py`, `tests/test_layered.py`.

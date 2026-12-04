@@ -282,6 +282,73 @@ class Photo:
         pass
 
 
+class Layered:
+    """A still drawn from its depth layers with parallax (paper mode, scripts/paperstills.mjs): clip "layers":
+    [{"src", "z"}, ...] back to front, each a transparent picture larger than the frame with the frame in its middle
+    (2304x1296: a 192 / 108 px margin). The clip's camera move ("motion", the same view render_fx.custom_box gives the
+    flat still) is scaled per layer by its depth z (0 back wall .. 1 foreground) with the kit's formula
+    (scenes/paper/paper.js layer()): pan x lerp(.10, 1.25, z), zoom x lerp(.30, 1.25, z). A layer without "z" is laid
+    on top at 1:1 and never moves (diorama frame, words, vignette). A layer's view is held inside its picture, so an
+    edge can never show. The clip's "src" stays the flat still (fallback, gates, contact sheets); grade and colour
+    are not applied. views() is shared by the CPU frame below and the GPU compositor (render_gl)."""
+    PAN, ZOOM = (0.10, 1.25), (0.30, 1.25)
+
+    def __init__(self, d, clip, idx=0):
+        self.specs = [(Path(d) / l['src'], l.get('z')) for l in clip['layers']]
+        m = clip.get('motion') or {}
+        self.m = m if m.get('type') == 'custom' else None
+        self.dur = max(0.1, clip['end'] - clip['start'])
+        self.ims = self.meta = None; self.load()
+
+    def load(self):
+        """[(premultiplied picture, z)]: read once; a layer with nothing on it is left out."""
+        if self.ims is None:
+            self.ims = []
+            for p, z in self.specs:
+                im = Image.open(p).convert('RGBA')
+                if z is None and im.size != (W, H):
+                    im = im.resize((W, H), Image.LANCZOS)
+                if im.getbbox(alpha_only=True) and (z is None or (im.width >= W and im.height >= H)):
+                    self.ims.append((im.convert('RGBa'), z))
+            self.meta = [(im.size, z) for im, z in self.ims]   # kept after drop(): views() needs no pixels
+        return self.ims
+
+    def drop(self):
+        """Free the pictures (the GPU holds them as textures now); frame() reads them again when needed."""
+        self.ims = None
+
+    def views(self, t):
+        """Per kept layer: the part (x0, y0, x1, y1) of it that fills the frame at clip time t, or None (static)."""
+        x0, y0, x1, y1 = FX.custom_box(self.m, t / self.dur, W, H, t) if self.m else (0.0, 0.0, W, H)
+        zoom, cx, cy = W / (x1 - x0), (x0 + x1) / 2 - W / 2, (y0 + y1) / 2 - H / 2   # the camera of the flat still
+        out = []
+        for (lw, lh), z in self.meta:
+            if z is None:
+                out.append(None); continue
+            z = min(1.0, max(0.0, float(z)))
+            par = self.PAN[0] + (self.PAN[1] - self.PAN[0]) * z
+            zs = 1 + (zoom - 1) * (self.ZOOM[0] + (self.ZOOM[1] - self.ZOOM[0]) * z)
+            ww, wh = W / zs, H / zs
+            bx = min(max(0.0, lw / 2 + cx * par - ww / 2), lw - ww)
+            by = min(max(0.0, lh / 2 + cy * par - wh / 2), lh - wh)
+            out.append((bx, by, bx + ww, by + wh))
+        return out
+
+    def frame(self, t):
+        out = Image.new('RGBA', (W, H), (0, 0, 0, 255))
+        for (im, _), box in zip(self.load(), self.views(t)):
+            v = im if box is None else im.resize((W, H), Image.BICUBIC, box=box)
+            out = Image.alpha_composite(out, v.convert('RGBA'))
+        return np.asarray(out.convert('RGB'))
+
+    def close(self):
+        pass
+
+
+def is_video(clip):
+    return clip.get('kind') == 'video' or str(clip.get('src', '')).lower().endswith(('.mp4', '.webm', '.mov', '.mkv'))
+
+
 def video_vf(w, h, clip):
     """ffmpeg scale/crop of a film clip into the 16:9 frame; shared by render.Video and the studio preview (studio/core.py
     _video_frame), so a logo crop or a fitted title card looks the same in the studio as in the export (film 129: the
@@ -852,8 +919,10 @@ def picture(d, tl, out):
         if k not in live:
             if c.get('kind') == 'card' or not c.get('src'):
                 live[k] = Blank()
-            elif c.get('kind') == 'video' or str(c['src']).lower().endswith(('.mp4', '.webm', '.mov', '.mkv')):
+            elif is_video(c):
                 live[k] = Video(d / c['src'], c, fps)
+            elif c.get('layers'):  # a still in depth layers (paper mode): parallax under the same camera move
+                live[k] = Layered(d, c, k)
             else:
                 live[k] = Photo(d / c['src'], c, k)
         return live[k]

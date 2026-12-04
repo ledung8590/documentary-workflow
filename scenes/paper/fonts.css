@@ -1,0 +1,4 @@
+/* Fonts of the paper kit (both carry Vietnamese diacritics). Paths are relative to scenes/paper/. */
+@font-face { font-family: KitSans; src: url(../../assets/fonts/BeVietnamPro-SemiBold.ttf); font-weight: 500 900; }
+@font-face { font-family: KitSans; src: url(../../assets/fonts/BeVietnamPro-Regular.ttf); font-weight: 100 499; }
+@font-face { font-family: KitSerif; src: url(../../assets/fonts/SourceSerif4.ttf); font-weight: 200 900; }

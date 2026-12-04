@@ -1,0 +1,35 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; background: #F1E6D0; }
+canvas { position: absolute; inset: 0; }
+</style>
+</head><body><canvas id="c" width="1920" height="1080"></canvas>
+<script src="paper.js"></script>
+<script src="puppet.js"></script>
+<script src="props.js"></script>
+<script src="devices.js"></script>
+<script src="shot.js"></script>
+<script>
+// Scene engine of the paper kit for the headless recorder: node scripts/jsscene.mjs <stub.js> <out.mp4> --engine paper
+// Same contract as scenes/engine.html (window.setup(src, look) -> {duration}, window.renderAt(t)), but it loads the kit
+// instead of lib.js, never applies a film look (a look zeroes shadowBlur: every paper shadow would go) and paints no
+// background or vignette of its own: the scene draws the whole frame. A stub is one line, written by scripts/paper_fx.py:
+//   window.SCENE = P.shotScene(<shot>, <film>, <seconds>)        in projects/<id>/paper/P###.js
+window.setup = async (src) => {
+  await Promise.all(['600 40px KitSans', '400 40px KitSans', '700 40px KitSerif', '500 40px KitSerif'].map(f => document.fonts.load(f, 'Aàảãáạăằẳẵắặâầẩẫấậđêềểễếệôồổỗốộơờởỡớợưừửữứựỹ')));
+  await document.fonts.ready;
+  const lost = ['600 40px KitSans', '400 40px KitSans', '700 40px KitSerif'].filter(f => !document.fonts.check(f, 'ộữ'));
+  if (lost.length) throw new Error('kit font not loaded: ' + lost.join(', '));
+  await new Promise((ok, bad) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => bad(new Error('scene file did not load: ' + src)); document.head.appendChild(s); });
+  return { duration: SCENE.duration };
+};
+window.renderAt = (t) => {
+  const cv = document.getElementById('c'), c = cv.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowColor = 'transparent';
+  c.clearRect(0, 0, cv.width, cv.height);
+  c.save(); SCENE.draw(c, t); c.restore();
+};
+</script>
+</body></html>

@@ -123,6 +123,7 @@ class GLCompositor:
         tile = Image.open(grain_tile).convert('RGBA')
         self.grain = self.ctx.texture(tile.size, 4, tile.tobytes())
         self.photos = {}                         # id(Photo) -> texture of its graded base image
+        self.stacks = {}; self.comp = {}; self.layp = None   # id(Layered) -> its layer textures; slot -> composite target
         self.slots = [self.ctx.texture((W, H), 3), self.ctx.texture((W, H), 3)]  # uploaded frames for A / B
         self.lays = [[None, self.ctx.texture((W, H), 4)] for _ in range(3)]       # [key, texture]
         for i, name in enumerate(('srcA', 'srcB', 'grain', 'lay0', 'lay1', 'lay2')):
@@ -137,9 +138,39 @@ class GLCompositor:
             self.photos[key] = (self.ctx.texture(ph.base.size, 3, ph.base.tobytes()), ph)  # keep ph alive: id() stays unique
         return self.photos[key][0], ph.base.size
 
+    def _layered(self, slot, obj, lt):
+        """A render.Layered still: each depth layer drawn through its own view (parallax) into one frame-sized texture,
+        back to front; the static top layer last at 1:1. The frame shader then reads that texture pixel for pixel."""
+        key = id(obj)
+        if key not in self.stacks:
+            if len(self.stacks) >= 3:   # 4 layers of 2304x1296 RGBA are ~45 MB a still: only the clips around the cut
+                for t in self.stacks.pop(next(iter(self.stacks)))[0]:
+                    t.release()
+            texs = [self.ctx.texture(im.size, 4, im.tobytes()) for im, _ in obj.load()]   # premultiplied alpha
+            self.stacks[key] = (texs, obj); obj.drop()
+        if self.layp is None:
+            self.layp = self.ctx.program(vertex_shader=VS, fragment_shader=LAYER_FS)
+            self.layv = self.ctx.simple_vertex_array(self.layp, self.ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, 1], 'f4').tobytes()), 'p')
+        if slot not in self.comp:
+            t = self.ctx.texture((W, H), 4); self.comp[slot] = (t, self.ctx.framebuffer(color_attachments=[t]))
+        tex, fbo = self.comp[slot]
+        fbo.use(); fbo.clear(0.0, 0.0, 0.0, 1.0)
+        self.ctx.enable(self.mgl.BLEND); self.ctx.blend_func = (self.mgl.ONE, self.mgl.ONE_MINUS_SRC_ALPHA)
+        try:
+            for t, box in zip(self.stacks[key][0], obj.views(lt)):
+                x0, y0, x1, y1 = box or (0.0, 0.0, float(W), float(H))
+                t.use(0); self.layp['tex'] = 0; self.layp['size'] = t.size; self.layp['box'] = (x0, y0, x1 - x0, y1 - y0)
+                self.layv.render(self.mgl.TRIANGLE_STRIP)
+        finally:
+            self.ctx.disable(self.mgl.BLEND)
+        return tex, (W, H), (0.0, 0.0, float(W), float(H))
+
     def source(self, slot, obj, lt):
         """(texture, size, box) for slot 0 (A) or 1 (B): a render.Photo is sampled through its Ken Burns box on the
-        GPU; anything else (Video, Blank, or an HxWx3 array) is uploaded as a full frame."""
+        GPU; a render.Layered still is composited from its layers on the GPU; anything else (Video, Blank, or an
+        HxWx3 array) is uploaded as a full frame."""
+        if hasattr(obj, 'views') and hasattr(obj, 'load'):
+            return self._layered(slot, obj, lt)
         if hasattr(obj, 'box') and hasattr(obj, 'base'):
             tex, size = self._photo_tex(obj)
             x0, y0, x1, y1 = obj.box(lt)
@@ -295,6 +326,18 @@ FX_IDS = {'old_film': 1, 'grain': 2, 'dust_scratches': 3, 'flicker': 4, 'jitter'
           'color': 10, 'flash': 11, 'media_overlay': 12}
 BLEND_IDS = {'normal': 0, 'screen': 1, 'multiply': 2, 'overlay': 3, 'add': 4, 'lighten': 5, 'darken': 6, 'soft_light': 7}
 
+LAYER_FS = """#version 330
+in vec2 uv; out vec4 o;
+uniform sampler2D tex; uniform vec2 size; uniform vec4 box;   // box = x0, y0, w, h in layer pixels (never larger than the frame)
+float cr(float x) { x = abs(x); return x < 1.0 ? (1.5 * x - 2.5) * x * x + 1.0 : (x < 2.0 ? ((-0.5 * x + 2.5) * x - 4.0) * x + 2.0 : 0.0); }
+void main() {   // Catmull-Rom over 4x4 texels of a premultiplied picture (like PIL BICUBIC when enlarging); blended ONE, 1 - alpha
+  vec2 c = box.xy + uv * box.zw - 0.5; ivec2 b = ivec2(floor(c)); vec2 f = c - vec2(b);
+  vec4 s = vec4(0.0);
+  for (int j = -1; j <= 2; j++) for (int i = -1; i <= 2; i++)
+    s += texelFetch(tex, clamp(b + ivec2(i, j), ivec2(0), ivec2(size) - 1), 0) * (cr(float(i) - f.x) * cr(float(j) - f.y));
+  s = clamp(s, 0.0, 1.0); o = vec4(min(s.rgb, vec3(s.a)), s.a);
+}
+"""
 _SAMPLE = FS[FS.index('float cr('):FS.index('vec3 paste(')]  # the PIL-bicubic Ken Burns sampler of the one-pass shader
 SRC_FS = """#version 330
 in vec2 uv; out vec4 o;

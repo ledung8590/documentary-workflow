@@ -167,6 +167,23 @@ LIB = {  # type -> [(seconds, prompt)]
                  (2.0, 'Distant underwater ice pops and creaks, Arctic pack ice grinding, short, no music')],
     'sublaunch': [(3.0, 'Submarine-launched ballistic missile breaking the sea surface and igniting: water burst, then a deep roaring rocket motor climbing away, clean mix with headroom, not distorted, not clipped, no music')],
     'steamburst': [(2.0, 'Sudden high-pressure steam burst, loud hiss and deep whoomp in a steel tube, no music')],
+    # paper mode (genre "giay", scripts/paper_fx.py; viewers aged 55+: soft, close, nothing sharp)
+    'paperslap': [(1.0, 'A strip of thick paper slapped flat onto a wooden table by hand, one soft dull pat, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped'),
+                  (1.0, 'A small cardboard label pressed down flat onto a paper board, one soft pat with a light paper rustle, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped')],
+    'papertear': [(1.5, 'One page torn off a paper wall calendar, a single short clean rip, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped'),
+                  (2.5, 'Three pages torn off a paper wall calendar one after another, short soft rips, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped')],
+    'cardflip': [(1.0, 'A stiff cardboard card turned over and laid down on a wooden table, soft flick and a light tap, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped'),
+                 (1.0, 'A thick playing card flipped over onto a table, one soft snap of card stock, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped')],
+    'paperslide': [(1.5, 'A sheet of paper sliding slowly across a wooden table, soft dry swish, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped'),
+                   (1.5, 'A cardboard sheet pushed across a paper-covered desk, short soft sliding rustle, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped')],
+    'pencil': [(1.5, 'A pencil drawing one quick firm line across a sheet of paper, a single short scratch, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped'),
+               (1.5, 'A soft pencil crossing out a word on paper with one stroke, short dry scratch, close, dry, gentle, no music, clean mix with headroom, not distorted, not clipped')],
+    'amboffice': [(20.0, 'Quiet government office waiting room ambience, soft murmur of a few people waiting, papers rustling, a slow ceiling fan, '
+                         'calm, no clear words, no phone ringing, no music')],
+    'ambhospital': [(20.0, 'Quiet hospital corridor ambience in the daytime, soft distant footsteps, faint murmur, a trolley rolling far away, '
+                           'calm, no alarms, no beeping, no clear words, no music')],
+    'ambfactory': [(20.0, 'Outside a factory gate in the morning, distant steady machine hum, a few bicycles passing, faint murmur of workers, '
+                          'calm, no sirens, no horns, no clear words, no music')],
 }
 
 

@@ -81,7 +81,7 @@ def tc(t):
 
 
 # ---------------------------------------------------------------- timeline checks (no rendering, under a second)
-def timeline_checks(d, tl, story):
+def timeline_checks(d, tl, story, paper=False):
     """[(level, id, message)] from timeline.json alone. level '!!' blocks, '!' is to look at."""
     out = []
     add = lambda lv, fid, msg: out.append((lv, fid, msg))  # noqa: E731
@@ -205,7 +205,7 @@ def timeline_checks(d, tl, story):
 
     # the first seconds decide whether the viewer stays (user 2026-11-24, film 126 opened on 7.3 s of a clock graphic while
     # the voice said "2,700 guns opened fire" and the real gun film came at 7.3 s)
-    if not story and vid and dur > 60:
+    if not story and not paper and vid and dur > 60:
         first = vid[0]; n = first['end'] - first['start']
         if is_scene(first['src']) and not base(first['src']).startswith('scene-r-'):
             add('!!', 'open-graphic', f'the film opens on a graphic or map ({base(first["src"])}): frame 0 is the strongest real picture of the opening moment '
@@ -433,7 +433,7 @@ def music_level(d, tl, state):
     return []
 
 
-def deliver_checks(d, job, tl, video, story):
+def deliver_checks(d, job, tl, video, story, paper=False):
     out = []
     if not video or not Path(video).exists():
         return [('!!', 'no-video', 'deliver needs --video FILE (the exported file in output/JOB/)')]
@@ -491,7 +491,7 @@ def deliver_checks(d, job, tl, video, story):
             if len(thumbs) > 1:  # user 2026-12-01: variants and old versions left in output/ ("ra tận mấy thum làm output loạn")
                 out.append(('!!', 'thumb-extra', f'{len(thumbs)} .jpg next to the video: output/ holds ONE thumbnail; '
                             f'move variants and old versions to projects/<id>/qa/ ({", ".join(f.name[-24:] for f in thumbs[1:4])})'))
-            if not story:
+            if not story and not paper:
                 import thumbcheck
                 out += [('!!', 'thumb-colour', m[3:]) for m in thumbcheck.colour(thumbs[0])]
                 spec = load(d / 'thumbnail.json', {}) or {}  # the film's thumbnail spec (thumb.py); the hero is stated there
@@ -549,16 +549,17 @@ def gate(job, stage, video=None, quiet=False):
     tl = load(d / 'timeline.json')
     brief = load(d / 'brief.json', {}) or {}
     story = brief.get('genre') == 'story'
+    paper = brief.get('genre') == 'giay'; arch = not story and not paper
     state = load(d / 'gate.json', {}) or {}
     finds = []
     say = (lambda *a: None) if quiet else (lambda m: print(m, flush=True))
-    say(f'gate {stage}: {d.name} ({"story" if story else "archival"})')
+    say(f'gate {stage}: {d.name} ({"story" if story else "paper" if paper else "archival"})')
     if tl is None:
         finds.append(('!!', 'no-timeline', 'no timeline.json (run assemble first)'))
     else:
         if stage in ('plan', 'studio'):
             finds += voice_unchecked(d)
-        if stage in ('plan', 'studio') and not story:
+        if stage in ('plan', 'studio') and arch:
             finds += template_drift(d)
             finds += scene_labels(d)
             if (d / 'plan.py').exists():
@@ -570,14 +571,18 @@ def gate(job, stage, video=None, quiet=False):
             code, text = run([PY, str(ROOT / 'scripts' / 'fontcheck.py'), d.name], cwd=ROOT)
             finds += from_tool('fontcheck', code, text) if code else []
         if stage in ('studio', 'export') or (stage == 'plan' and clips(tl, 'video')):
-            finds += timeline_checks(d, tl, story)
+            finds += timeline_checks(d, tl, story, paper)
             if not story:
                 import pacecheck   # film 183: 77 shots for 54 minutes passed the gate
                 finds += pacecheck.check(d, tl, frames=stage == 'studio')
+            if paper:
+                import paper as PAPER   # shots.json: structure and variety, in the place of templatecheck
+                finds += PAPER.check(d, quiet=True)
+            if arch:
                 import templatecheck   # film 183, second draft: 99 scenes cast from a few moulds, 26 placeholders, 60 diagrams in a row passed
                 finds += templatecheck.check(d, tl)
             finds += short_renders(d, tl)
-        if stage == 'export' or (story and stage != 'deliver'):  # archival plan/studio get these through plan.py check
+        if stage == 'export' or ((story or paper) and stage != 'deliver'):  # archival plan/studio get these through plan.py check
             finds += overlay_text(d)
         if story and stage != 'deliver':
             import storycore   # stories 14/15: other names and frames, the same device; only a reader can compare that
@@ -592,14 +597,14 @@ def gate(job, stage, video=None, quiet=False):
         if stage in ('plan', 'studio'):
             finds += shared_code(state)
         if stage == 'studio':
-            if not story and (d / 'scenes').exists():
+            if arch and (d / 'scenes').exists():
                 say('  lookcheck ...')
                 code, text = run([PY, str(ROOT / 'scripts' / 'lookcheck.py'), d.name], cwd=ROOT, timeout=1800)
                 finds += from_tool('lookcheck', code, text)
             finds += music_level(d, tl, state)
             finds += shot_sheets(d, tl, state)
         if stage == 'deliver':
-            finds += deliver_checks(d, d.name, tl, video, story)
+            finds += deliver_checks(d, d.name, tl, video, story, paper)
     ok_ids = waivers(d)
     seen_ids = set(); uniq = []
     for f in finds:

@@ -243,6 +243,30 @@ def _lufs(p, length=None, src_in=0.0, _cache={}):
     return _cache[key]
 
 
+def sfx_clip(fx, log, name, a, length, level, f='01', **kw):
+    """Append one SFX clip to the list fx: assets/sfx/<name>/el_<f>.* anchored at a, playing `length` s at `level` LUFS
+    (the loudness of the part that plays; pass the voice's LUFS minus the dB it should sit under). kw goes into the clip
+    (fade_in, fade_out, in; 'in': 'steady' picks the file's steadiest section). Returns the clip, None when the type has
+    no file. Used by story.build and scripts/paper_fx.py."""
+    p = ROOT / 'assets' / 'sfx' / name / f'el_{f}.mp3'
+    if not p.exists():
+        p = next(iter(sorted((ROOT / 'assets' / 'sfx' / name).glob('el_*.*'))), None)   # some are .wav (whoosh)
+        if p is None:
+            return None
+    if _clipped(p) > 1.0:  # hard-clipped files crackle ("4:18 fx lỗi rè rè", story 51): take the cleanest of the type
+        best = min((q for q in (ROOT / 'assets' / 'sfx' / name).glob('el_*.*') if q.suffix in ('.mp3', '.wav')), key=_clipped)
+        if _clipped(best) < _clipped(p):
+            p = best
+        if _clipped(p) > 1.0:
+            log(f'!! sfx {name}/{p.name} is {_clipped(p):.1f} % clipped (crackles): regenerate it')
+    if kw.get('in') == 'steady':
+        kw['in'] = _steady_in(p, length)
+    c = {'id': f'X{len(fx) + 1:03d}', 'src': '../../' + p.relative_to(ROOT).as_posix(), 'start': 0.0, 'end': length,
+         'gain_db': round(level - _lufs(p, length, kw.get('in', 0.0)), 1), 'anchor': a}
+    c.update(kw); fx.append(c)
+    return c
+
+
 END_WORDS = {'vi': ('CẢM ƠN CÁC BẠN ĐÃ XEM', 'Xem tiếp những câu chuyện khác của kênh'),
              'en': ('THANKS FOR WATCHING', 'More stories from the channel'),
              'es': ('GRACIAS POR VER', 'Más historias del canal'), 'de': ('DANKE FÜRS ZUSEHEN', 'Weitere Geschichten vom Kanal')}
@@ -508,22 +532,7 @@ def build(d, tl, brief, timing, sents, chapters, log=print):
     fx = []
 
     def sfx(name, a, length, level, f='01', **kw):
-        p = ROOT / 'assets' / 'sfx' / name / f'el_{f}.mp3'
-        if not p.exists():
-            p = next(iter(sorted((ROOT / 'assets' / 'sfx' / name).glob('el_*.*'))), None)   # some are .wav (whoosh)
-            if p is None:
-                return
-        if _clipped(p) > 1.0:  # hard-clipped files crackle ("4:18 fx lỗi rè rè", story 51): take the cleanest of the type
-            best = min((q for q in (ROOT / 'assets' / 'sfx' / name).glob('el_*.*') if q.suffix in ('.mp3', '.wav')), key=_clipped)
-            if _clipped(best) < _clipped(p):
-                p = best
-            if _clipped(p) > 1.0:
-                log(f'!! sfx {name}/{p.name} is {_clipped(p):.1f} % clipped (crackles): regenerate it')
-        if kw.get('in') == 'steady':
-            kw['in'] = _steady_in(p, length)
-        c = {'id': f'X{len(fx) + 1:03d}', 'src': '../../' + p.relative_to(ROOT).as_posix(), 'start': 0.0, 'end': length,
-             'gain_db': round(level - _lufs(p, length, kw.get('in', 0.0)), 1), 'anchor': a}
-        c.update(kw); fx.append(c)
+        sfx_clip(fx, log, name, a, length, level, f, **kw)
     sh = lambda a, dt: {**a, 'offset': round(a['offset'] + dt, 3)}
     # Voice and SFX both in LUFS (integrated voice vs the SFX section that plays): card hits 3 dB under the voice, riser
     # 4, whoosh/drop 6. Story 89 had hits 7-10 dB OVER the voice ("fx cũng bị to hơn"); story 51 then had them 13-18 dB

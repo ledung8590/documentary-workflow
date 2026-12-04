@@ -749,12 +749,15 @@ class Framer:
         if c.get('kind') == 'video' or str(c['src']).lower().endswith(('.mp4', '.webm', '.mov', '.mkv')):
             return _VideoAt(self, path, c)
         st = path.stat() if path.exists() else None   # a file replaced under the same name must not show the cached old picture
-        key = (c['id'], c['src'], c.get('grade'), json.dumps([c.get('motion'), c.get('color')], sort_keys=True), c['start'], c['end'], k,
-               (st.st_size, st.st_mtime_ns) if st else None)
+        lay = [dict(l, src=str(resolve_media(self.proj, l['src']))) for l in c.get('layers') or []]   # paper still in depth layers
+        if lay and not all(Path(l['src']).exists() for l in lay):
+            lay = []   # a layer file is gone: the flat still (src) is shown
+        key = (c['id'], c['src'], c.get('grade'), json.dumps([c.get('motion'), c.get('color'), lay], sort_keys=True), c['start'], c['end'], k,
+               (st.st_size, st.st_mtime_ns) if st else None, tuple(Path(l['src']).stat().st_mtime_ns for l in lay))
         if key not in self.photos:
             if len(self.photos) > 24:
                 self.photos.pop(next(iter(self.photos)))
-            self.photos[key] = R.Photo(path, c, k)
+            self.photos[key] = R.Layered(self.proj.d, dict(c, layers=lay), k) if lay else R.Photo(path, c, k)
         return self.photos[key]
 
     def _src(self, c, k, lt):
@@ -877,6 +880,8 @@ def range_timeline(proj, tl, t0, t1, work):
             c['start'] = round(c['start'] - t0, 6); c['end'] = round(c['end'] - t0, 6)
             if c.get('src'):
                 c['src'] = str(resolve_media(proj, c['src']))
+            for l in c.get('layers') or []:   # depth layers of a paper still (render.Layered)
+                l['src'] = str(resolve_media(proj, l['src']))
             if (c.get('params') or {}).get('src'):
                 c['params']['src'] = str(resolve_media(proj, c['params']['src']))
                 if c['start'] < 0:
@@ -890,6 +895,8 @@ def range_timeline(proj, tl, t0, t1, work):
             c = copy.deepcopy(max(prev, key=lambda c: c['start'])); c['start'] -= t0; c['end'] -= t0
             if c.get('src'):
                 c['src'] = str(resolve_media(proj, c['src']))
+            for l in c.get('layers') or []:
+                l['src'] = str(resolve_media(proj, l['src']))
             next(tr for tr in ex['tracks'] if tr['id'] == 'video')['clips'].insert(0, c)
     import render as R
     (work / 'voice').mkdir(parents=True, exist_ok=True)

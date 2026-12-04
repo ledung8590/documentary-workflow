@@ -1,0 +1,62 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="fonts.css">
+<style>
+html, body { margin: 0; background: #F1E6D0; }
+canvas { display: block; }
+</style></head>
+<body><canvas id="c" width="1920" height="1080"></canvas>
+<script src="paper.js"></script>
+<script src="puppet.js"></script>
+<script src="props.js"></script>
+<script src="devices.js"></script>
+<script src="shot.js"></script>
+<script>
+// Stills page of the paper kit (scripts/paperstills.mjs drives it). One shots.json entry in, pictures out as data URLs.
+//   setup()                      load the fonts; {fonts: [bool, bool], vocab}
+//   renderShot(shot, film)       {jpg, layers: [png x4], ms}: layers 0-2 are RGBA 2304x1296 (the 1920x1080 picture with a 192 / 108 px margin
+//                                on every side, same scale), layer 3 (words, frame) is 1920x1080; the JPEG is those four laid over each other
+//   renderFlat(shot, film, o)    the direct flat drawing P.drawShot(c, shot, film, o) as a JPEG (o: {t, p}), for checking and for chosen states
+//   sheet(items, cols)           contact sheet JPEG of [{id, url}]
+const OX = 192, OY = 108, LW = 2304, LH = 1296;
+const mk = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return cv; };
+const big = mk(LW, LH), top3 = mk(1920, 1080), flat = document.getElementById('c');
+const reset = (c, cv, ox = 0, oy = 0) => { c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.shadowColor = 'transparent'; c.clearRect(0, 0, cv.width, cv.height); c.translate(ox, oy); P.SH.k = 1; };
+window.setup = async () => {
+  await Promise.all(['600 40px KitSans', '400 40px KitSans', '700 40px KitSerif', '500 40px KitSerif'].map(f => document.fonts.load(f, 'Aàảãáạăằẳẵắặâầẩẫấậđêềểễếệôồổỗốộơờởỡớợưừửữứựỹ')));
+  await document.fonts.ready;
+  return { fonts: ['600 40px KitSans', '400 40px KitSans', '700 40px KitSerif'].map(f => document.fonts.check(f, 'ộữ')), vocab: P.shotVocab };
+};
+window.renderShot = (shot, film) => {
+  const t0 = performance.now(), f = flat.getContext('2d'), layers = [];
+  reset(f, flat); f.fillStyle = P.PAL.cream; f.fillRect(0, 0, 1920, 1080);
+  for (let n = 0; n < 4; n++) {
+    const cv = n < 3 ? big : top3, c = cv.getContext('2d'); reset(c, cv, n < 3 ? OX : 0, n < 3 ? OY : 0);
+    P.drawShot(c, shot, film, { only: n });
+    f.setTransform(1, 0, 0, 1, 0, 0); f.drawImage(cv, n < 3 ? -OX : 0, n < 3 ? -OY : 0);
+    layers.push(cv.toDataURL('image/png'));
+  }
+  return { jpg: flat.toDataURL('image/jpeg', 0.92), layers, ms: Math.round(performance.now() - t0) };
+};
+window.renderFlat = (shot, film, o) => {
+  const f = flat.getContext('2d'); reset(f, flat); f.fillStyle = P.PAL.cream; f.fillRect(0, 0, 1920, 1080);
+  P.drawShot(f, shot, film, o || {}); return flat.toDataURL('image/jpeg', 0.92);
+};
+// largest difference between the layered composite and the direct flat drawing of a shot: {max, mean} over all channels (0..255)
+window.diffShot = (shot, film) => {
+  window.renderShot(shot, film); const a = flat.getContext('2d').getImageData(0, 0, 1920, 1080).data.slice();
+  window.renderFlat(shot, film); const b = flat.getContext('2d').getImageData(0, 0, 1920, 1080).data; let max = 0, sum = 0, big = 0;
+  for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - b[i]); if (d > max) max = d; sum += d; if (d > 24) big++; }
+  return { max, mean: +(sum / a.length).toFixed(3), over24: big };
+};
+window.sheet = async (items, cols = 4) => {
+  const tw = 480, th = 270, pad = 10, rows = Math.ceil(items.length / cols), cv = mk(cols * (tw + pad) + pad, rows * (th + pad + 34) + pad), c = cv.getContext('2d');
+  c.fillStyle = '#C49A6C'; c.fillRect(0, 0, cv.width, cv.height);
+  const imgs = await Promise.all(items.map(it => new Promise(ok => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => ok(null); im.src = it.url; })));
+  items.forEach((it, i) => { const x = pad + (i % cols) * (tw + pad), y = pad + Math.floor(i / cols) * (th + pad + 34);
+    if (imgs[i]) c.drawImage(imgs[i], x, y + 34, tw, th);
+    c.fillStyle = '#2A2F4D'; c.font = '600 24px KitSans'; c.textBaseline = 'middle'; c.fillText(it.id + (it.note ? '  ' + it.note : ''), x + 4, y + 18, tw - 8); });
+  return cv.toDataURL('image/jpeg', 0.88);
+};
+</script>
+</body></html>

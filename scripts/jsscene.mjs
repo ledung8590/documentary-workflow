@@ -6,6 +6,8 @@
 //   node scripts/jsscene.mjs <scene.js> <events.json> --events     K.stamp/flash/burst/flashAt times, for SFX
 //   --look paper|dark|none   override the film look (default: brief.json "look", archival films paper)
 //   --lang vi|es|en                                                  language of fixed UI words in a scene (default en)
+//   --engine paper           the page that draws the scene: scenes/paper/engine.html (paper kit, genre "giay"; stubs from
+//                            scripts/paper_fx.py) in the place of scenes/engine.html. No look, typing, texts or events there.
 // The scene file sets window.SCENE = {duration, bg, draw(c, t, L)}; see docs/SCENES.md.
 import fs from 'fs'; import http from 'http'; import path from 'path'; import { spawn } from 'child_process';
 import { fileURLToPath } from 'url';
@@ -30,13 +32,15 @@ const port = server.address().port;
 const browser = await chromium.launch({ headless: true, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=d3d11'] });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 }, deviceScaleFactor: 1 });
 let err = null; page.on('pageerror', e => { err = e; console.error('page error:', e.message); });
-await page.goto(`http://127.0.0.1:${port}/scenes/engine.html`);
+const ENGINE = opt('--engine', null);  // a kit with its own page (scenes/<kit>/engine.html); every other scene uses scenes/engine.html as before
+if (ENGINE && !/^[a-z]+$/.test(ENGINE)) throw new Error('--engine takes a kit name, e.g. paper');
+await page.goto(`http://127.0.0.1:${port}/scenes/${ENGINE ? ENGINE + '/' : ''}engine.html`);
 const rel = '/' + path.relative(ROOT, sceneFile).split(path.sep).join('/');
 await page.evaluate(l => { window.LANG = l; }, opt('--lang', 'en'));  // scenes that print fixed UI words (subscribe.js) read it
 // film look from projects/<id>/brief.json ("look": paper | dark; archival default paper since 2026-11-14), or --look
 let LOOK = opt('--look', null);
 if (!LOOK) { const b = path.join(path.dirname(sceneFile), '..', 'brief.json');
-  if (fs.existsSync(b)) { const br = JSON.parse(fs.readFileSync(b, 'utf8')); LOOK = br.look || (br.genre === 'story' ? 'none' : 'paper'); } }
+  if (fs.existsSync(b)) { const br = JSON.parse(fs.readFileSync(b, 'utf8')); LOOK = br.look || (br.genre === 'story' || br.genre === 'giay' ? 'none' : 'paper'); } }
 if (args.includes('--alpha') && !opt('--look', null)) LOOK = null;  // transparent overlays (subscribe) keep their own colours
 const info = await page.evaluate(([s, l]) => window.setup(s, l), [rel, LOOK]);
 const DUR = +opt('--dur', info.duration || 6);

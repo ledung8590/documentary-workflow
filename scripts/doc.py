@@ -1208,12 +1208,25 @@ def story_build(job):
     print(f'timeline.json saved (etag {tag}). Next: doc.py build {job} --only picture, then doc.py studio {job} (review stop).')
 
 
+def paper_cmd(job, what):
+    """Paper mode (brief.json "genre": "giay"): check the shot list, or build the picture track from it (scripts/paper.py)."""
+    import paper as PAPER
+    d = job_dir(job)
+    if read(d / 'brief.json').get('genre') != 'giay':
+        sys.exit(f'{job} is not a paper job (brief.json "genre": "giay")')
+    if what == 'check':
+        sys.exit(1 if any(f[0] == '!!' for f in PAPER.check(d)) else 0)
+    mark(d, 'paper', summary=PAPER.apply(d))
+
+
 def plan_init(job, force=False):
     """Archival films: copy the edit-plan toolkit (templates/archival: plan.py, gen_sound.py, render_all.sh, scenes/src/_kit.js,
     build.py, maps/write_maps.py, plan file skeletons) into projects/<id>/. Story jobs never use it (they use `doc.py story`)."""
     d = job_dir(job); brief = read(d / 'brief.json')
     if brief.get('genre') == 'story':
         sys.exit(f'{job} is a story job: use `doc.py story {job}` (docs/STORY_MODE.md), not the archival plan toolkit')
+    if brief.get('genre') == 'giay':
+        sys.exit(f'{job} is a paper job: use `doc.py paper {job} check|apply` (shots.json), not the archival plan toolkit')
     if 'look' not in brief:  # one look per film (assets/looks.json, docs/STYLE.md "Film look"): paper unless the plan picks dark
         brief['look'] = 'paper'; write(d / 'brief.json', brief); print(f'{job}: look paper (set "look": "dark" in brief.json to change)')
     src = ROOT / 'templates' / 'archival'
@@ -1256,6 +1269,7 @@ def main():
     q = sub.add_parser('ingest'); q.add_argument('--input', default=str(ROOT / 'input'))
     q.add_argument('--story', action='store_true', help='fiction over your own images (docs/STORY_MODE.md)'); q.add_argument('--only')
     q = sub.add_parser('story'); q.add_argument('job')
+    q = sub.add_parser('paper'); q.add_argument('job'); q.add_argument('what', choices=('check', 'apply'))
     q = sub.add_parser('plan'); q.add_argument('job'); q.add_argument('--force', action='store_true')
     for c in ('split', 'pace', 'assemble', 'status'):
         sub.add_parser(c).add_argument('job')
@@ -1288,6 +1302,8 @@ def main():
         return voice_gen(a.job, a.run, a.only)
     if a.cmd == 'story':
         return story_build(a.job)
+    if a.cmd == 'paper':
+        return paper_cmd(a.job, a.what)
     if a.cmd == 'plan':
         return plan_init(a.job, a.force)
     if a.cmd == 'ops':

@@ -1,11 +1,11 @@
 # Antigravity / Gemini adapter
 
-`AGENTS.md` (loaded with this file) is the rule book; `docs/WORKFLOW.md` (`/genvideo`, `/gendoc`) and `docs/STORY_MODE.md` (`/gentruyen`) are the procedures. This file only maps what those documents name in Claude Code terms onto Antigravity. Avoid loading all documentation at once. Luôn trả lời người dùng bằng tiếng Việt.
+`AGENTS.md` (loaded with this file) is the rule book; `docs/WORKFLOW.md` (`/genvideo`, `/gendoc`) `docs/STORY_MODE.md` (`/gentruyen`) and `docs/PAPER_MODE.md` (`/gengiay`) are the procedures. This file only maps what those documents name in Claude Code terms onto Antigravity. Avoid loading all documentation at once. Luôn trả lời người dùng bằng tiếng Việt.
 
 ## Same workflow, these names differ
 | The docs say | In Antigravity |
 |---|---|
-| `/genvideo`, `/gendoc`, `/gentruyen`, `/kiem-duyet-kich-ban` | workspace skills in `.agents/skills/` (same slash names) |
+| `/genvideo`, `/gendoc`, `/gentruyen`, `/gengiay`, `/kiem-duyet-kich-ban` | workspace skills in `.agents/skills/` (same slash names) |
 | subagent, "Agent tool", group editors, media-search agents | swarm workers (built-in skill `native_swarm`), briefed from `GROUPS.template.md` / `GROUPS2.template.md` |
 | "a fresh reviewer" (thumbnail, drawn scenes, frames) | a NEW worker that gets the files and the rule, never your conclusion |
 | `documentary-studio` MCP tools (`list_review_notes`, `update_clips`, `render_frame`, `render_preview`, `set_note_status`) | the same server, registered globally (`agy mcp list`); if it is missing, use `PY scripts\doc.py ops JOB ops.json` and read `review_notes` in `timeline.json` |
@@ -30,7 +30,7 @@
 
 ## Codex (OpenAI) reads this file too
 Codex loads the same skills from `.agents/skills/` and `AGENTS.md` (verified 2026-11-26: `genvideo`, `gendoc`, `gentruyen`, `kiem-duyet-kich-ban` appear in its skill list for this folder). Differences from the table above:
-- **Invoking:** Codex skills are typed with a dollar sign, `$genvideo <script>`, not a slash (its `/` menu holds only built-in commands). A plain message "/genvideo <script>" works as well: treat it as the skill.
+- **Invoking:** Codex skills are typed with a dollar sign, `$genvideo <script>`, not a slash (its `/` menu holds only built-in commands); paper films are `$gengiay`. A plain message "/genvideo <script>" works as well: treat it as the skill.
 - **Workers:** Codex spawns sub-agents only on an explicit request; `AGENTS.md` ("Sub-agents are explicitly requested here") is that request. Where the docs name a subagent or swarm worker, call `spawn_agent` with a self-contained brief (the group template plus paths), collect with `wait_agent`, at most 3–4 at a time; while they work, do the steps that do not depend on them. A reviewer starts from the files and the rule, never from your earlier conclusion.
 - **Worker models (this is the explicit AGENTS.md instruction Codex needs before it may set `model` on `spawn_agent`; always with `fork_turns: "none"` and a self-contained brief, because a full-history fork inherits the parent model).** User 2026-11-26, after film 183 was planned by `gpt-6-luna` ("fast and affordable model for easier tasks") with one scene per passage:
   - Cheap workers, `model: "gpt-6-luna"`: media search (queries, candidate lists, licence fields) and the script-review reader that only flags passages. They list and never decide.

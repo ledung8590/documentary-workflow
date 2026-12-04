@@ -87,6 +87,12 @@ def main(job):
             for key in ('text', 'sub'):
                 if L.get(key):
                     note(missing(L[key], ('head', 'body')), f'map {mp.stem} "{L[key][:40]}"')
+    shots = d / 'shots.json'  # paper mode ("genre": "giay"): the kit (scenes/paper) draws these strings in Be Vietnam Pro / Source Serif 4
+    if shots.exists() and json.loads((d / 'brief.json').read_text(encoding='utf-8-sig')).get('genre') == 'giay':
+        kit = {'paperserif': 'SourceSerif4.ttf', 'body': FILES['body'], 'bodyreg': FILES['bodyreg']}
+        CMAP['paperserif'] = TTFont(str(FONTS / kit['paperserif'])).getBestCmap(); FILES.update(kit)
+        for s in strings(json.loads(shots.read_text(encoding='utf-8-sig'))):
+            note(missing(s, tuple(kit)), f'shots.json "{s[:40]}"')
     if not found:
         print('fontcheck ok: every shown character exists in its font')
         return 0
