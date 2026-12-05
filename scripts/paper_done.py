@@ -4,7 +4,8 @@
   PY scripts/paper_done.py JOB --run      do it (only after the user confirms the upload)
 
 Kept in published/paper/<id>/: paper/film.js (paper.py paper-own-copy compares the next film's sets and people with it),
-the thumbnail (thumbrepeat --paper), the final script and the description. The row in scenes/paper/LOG.md must exist.
+the thumbnail (thumbrepeat --paper), the final script (paperrepeat.py script), the stills at 640x360 (paperrepeat.py pictures)
+and the description. The row in scenes/paper/LOG.md must exist.
 Project-only music and SFX move into assets/<music|sfx>/from-<id>/ (sound is the one thing films share, user 2026-12-05).
 Deleted: projects/<id>/, output/<id>/ (the video is on YouTube) and the script in input/.
 """
@@ -41,7 +42,7 @@ def main():
     local = [f for k in ('music', 'sfx') for f in (proj / k).rglob('*') if f.is_file() and f.suffix.lower() in AUDIO]
     delete = [proj, *script_in] + ([out] if out.exists() else [])
 
-    print(f'keep in {keep.relative_to(ROOT)}: film.js, {"thumbnail" if thumbs else "NO thumbnail"}, script.txt, description')
+    print(f'keep in {keep.relative_to(ROOT)}: film.js, {"thumbnail" if thumbs else "NO thumbnail"}, script.txt, stills (640x360), description')
     for f in local:
         print(f'move to library: {f.relative_to(ROOT)} -> assets/{f.relative_to(proj).parts[0]}/from-{a.job[:40]}/')
     total = 0
@@ -68,6 +69,12 @@ def main():
     for f, n in [(proj / 'script.txt', 'script.txt'), (out / 'description_youtube.txt', 'description_youtube.txt')]:
         if f.exists():
             shutil.copy2(f, keep / n)
+    stills = sorted(p for p in (proj / 'media' / 'paper').glob('P*.jpg') if p.stem[1:].isdigit()) if (proj / 'media' / 'paper').exists() else []
+    if stills:   # paperrepeat.py pictures compares the next films with these
+        from PIL import Image
+        (keep / 'stills').mkdir(exist_ok=True)
+        for p in stills:
+            im = Image.open(p).convert('RGB'); im.thumbnail((640, 360)); im.save(keep / 'stills' / p.name, quality=82)
     for f in local:
         t = ROOT / 'assets' / f.relative_to(proj).parts[0] / f'from-{a.job[:40]}' / f.name
         t.parent.mkdir(parents=True, exist_ok=True); shutil.move(str(f), t)

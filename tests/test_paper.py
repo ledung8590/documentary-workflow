@@ -217,3 +217,30 @@ def test_own_copy_reads_published_films(tmp_path, monkeypatch):
     old = tmp_path / 'published' / 'paper' / 'f1'; old.mkdir(parents=True); (old / 'film.js').write_text(js, encoding='utf-8')
     sj = {'film': {'cast': {'A': {'preset': 'baNam'}}}, 'shots': [{'id': 'P001', 'layout': 'stage', 'set': 'hutYard'}]}
     assert [f[1] for f in P.own_made(sj, d)] == ['paper-own-copy:f1']
+
+
+def test_paperrepeat_script(tmp_path, monkeypatch):
+    W = 'chợ sớm gánh rau con đò bến sông mái tôn giếng nước cây cau sân gạch nồi cơm bếp than ruộng lúa đê làng xe đạp nón lá chiếu cói'.split()
+    import paperrepeat as R
+    monkeypatch.setattr(R, 'ROOT', tmp_path)
+    old = ('Sang tháng thứ 121, người thuộc hộ nghèo đang đóng 165 nghìn đồng mỗi tháng sẽ phải đóng 330 nghìn đồng. '
+           'Đó là điều nhiều gia đình không biết trước khi hết thời gian được nhà nước hỗ trợ tiền đóng. '
+           'Mức đóng thấp nhất là 22 phần trăm của chuẩn nghèo nông thôn.')
+    (tmp_path / 'published' / 'paper' / 'f1').mkdir(parents=True); (tmp_path / 'published' / 'paper' / 'f1' / 'script.txt').write_text(old, encoding='utf-8')
+    d = tmp_path / 'projects' / 'f2'; d.mkdir(parents=True)
+    new = ('Bà Lan năm nay sáu mươi tuổi và vừa nhận được giấy báo của xã về sổ bảo hiểm. '
+           'Bà ngồi trước hiên nhà đọc đi đọc lại tờ giấy mà chưa hiểu hết từng dòng chữ. '
+           'Con trai bà đi làm xa nên chiều nay bà mang tờ giấy sang hỏi cô cán bộ ở đầu ngõ. '
+           + ' '.join(' '.join(W[(i * 7 + k * 3) % len(W)] for k in range(12)) + '.' for i in range(30)) + ' '
+           'Đó là điều nhiều gia đình không biết trước khi hết thời gian được nhà nước hỗ trợ tiền đóng. '
+           'Mức đóng thấp nhất là 22 phần trăm của chuẩn nghèo nông thôn.')
+    (d / 'script.txt').write_text(new, encoding='utf-8')
+    got = {f[1] for f in R.script(d)}
+    assert 'paper-repeat-script' in got and not any(g.startswith('paper-repeat-open') for g in got)
+    (d / 'qa' / 'repeat-seen.txt').write_text('S034 | trùng: same line\nS035 | khác: the legal rate\n', encoding='utf-8')
+    assert {f[1] for f in R.script(d) if not f[1].startswith('paper-repeat-text')} == {'paper-repeat-script'}           # S034 still "trùng"
+    (d / 'qa' / 'repeat-seen.txt').write_text('S034 | khác: x\nS035 | khác: the legal rate\n', encoding='utf-8')
+    assert [f for f in R.script(d) if f[1] in ('paper-repeat-script',) or f[1].startswith('paper-repeat-open')] == []
+    (d / 'script.txt').write_text(old, encoding='utf-8')
+    got = {f[1].split(':')[0] for f in R.script(d)}
+    assert {'paper-repeat-open', 'paper-repeat-text'} <= got

@@ -578,6 +578,8 @@ def gate(job, stage, video=None, quiet=False):
             if paper:
                 import paper as PAPER   # shots.json: structure and variety, in the place of templatecheck
                 finds += PAPER.check(d, quiet=True)
+                import paperrepeat   # user 2026-12-05: what an earlier paper film already said or showed
+                finds += paperrepeat.check(d, stage)
             if arch:
                 import templatecheck   # film 183, second draft: 99 scenes cast from a few moulds, 26 placeholders, 60 diagrams in a row passed
                 finds += templatecheck.check(d, tl)
