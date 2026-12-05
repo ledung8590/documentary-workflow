@@ -177,7 +177,7 @@ def own_made(sj, d):
     src = f.read_text(encoding='utf-8') if f.exists() else ''
     sets = set(re.findall(r'''P\.filmSet\(\s*['"](\w+)''', src)); people = set(re.findall(r'''P\.filmPerson\(\s*['"](\w+)''', src))
     as_list = lambda v: [] if v is None else [v] if isinstance(v, str) else list(v)  # noqa: E731
-    used = [(s.get('id'), x) for s in sj.get('shots') or [] if s.get('layout') not in ('board', 'table') for x in as_list(s.get('set')) if x != 'table']
+    used = [(s.get('id'), x) for s in sj.get('shots') or [] if s.get('layout') != 'table' for x in as_list(s.get('set')) if x != 'table']
     bad = sorted({x for _, x in used if x not in sets})
     if bad:
         ids = [i for i, x in used if x not in sets]

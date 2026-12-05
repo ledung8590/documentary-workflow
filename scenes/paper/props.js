@@ -578,13 +578,13 @@
     for (const w of String(str).split(/\s+/)) { const nx = cur ? cur + ' ' + w : w; if (cur && P.textW(c, nx, size, wt) > maxW) { out.push(cur); cur = w; } else cur = nx; }
     if (cur) out.push(cur); return out; };
   const fitLines = (c, str, size, maxW, maxN) => { let ln = wrapText(c, str, size, maxW); while (ln.length > maxN && size > 20) { size *= 0.92; ln = wrapText(c, str, size, maxW); } return { ln, size }; };
-  // a large phone lying on the table with its screen readable, centred, 300 x 540. o: mode ('' = screen off | 'ring' | 'sms' | 'call' | 'link'),
+  // a large phone lying on the table with its screen readable, centred, 300 x 540. o: mode ('' = screen off | 'ring' | 'sms' | 'call' | 'link' | 'loading'),
   // lines [a, b] (sms: message, sender; call: caller, small line; link: message, link text), finger (false = no tapping hand), accent, t, deg, lift
   pr.phoneScreen = (c, x, y, s, o = {}) => at(c, x, y, o.deg || 0, s, () => {
     const mode = o.mode || '', col = o.color || '#3B3F58', a = o.lines || [], scr = '#F4ECD8', acc = o.accent || PAL.indigo, ink = PAL.ink;
     if (mode === 'call' || mode === 'ring') pr.ring(c, 0, -10, 1, { t: o.t, r: 190, n: 3 });
     piece(c, rrect(-150, -270, 300, 540, 36), col, { lift: o.lift ?? 1.6, seed: 1320 });
-    piece(c, rrect(-132, -232, 264, 440, 14), mode ? (mode === 'ring' ? '#F6E2A4' : scr) : '#5A617C', { lift: 0, seed: 1321, wob: 0.8 });
+    piece(c, rrect(-132, -232, 264, 440, 14), mode === 'ring' ? '#F6E2A4' : mode && mode !== 'loading' ? scr : '#5A617C', { lift: 0, seed: 1321, wob: 0.8 });
     piece(c, rrect(-30, -256, 60, 9, 4), shade(col, 0.3), { lift: 0, wob: 0 }); piece(c, ell(0, 239, 16, 16, 14), shade(col, 0.28), { lift: 0, wob: 0.4 });
     const header = label => { piece(c, rect(-132, -232, 264, 76), acc, { lift: 0, seed: 1322, wob: 0.8 });
       piece(c, ell(-96, -194, 23, 23, 16), '#F6ECD2', { lift: 0.2, wob: 0.5, seed: 1323 }); piece(c, ell(-96, -201, 8, 8, 10), acc, { lift: 0, wob: 0 });
@@ -594,6 +594,14 @@
       piece(c, rrect(-120, top, 240, bh, 18), PAL.paper, { lift: 0.8, seed: 1324 }); piece(c, [[-120, top + 26], [-134, top + 8], [-112, top + 12]], PAL.paper, { lift: 0, wob: 0 });
       f.ln.forEach((l, i) => text(c, l, -102, top + 17 + lh * (i + 0.76), { size: f.size, align: 'left', color: ink })); return top + bh; };
     if (!mode) piece(c, [[-132, -150], [-20, -232], [60, -232], [-132, -90]], '#F6ECD2', { lift: 0, wob: 0, alpha: 0.12 });
+    if (mode === 'loading') {
+      const angle = (o.t ?? 0) * 2;
+      const arc = Array.from({ length: 17 }, (_, i) => {
+        const a = angle + i * Math.PI / 11;
+        return [44 * Math.cos(a), -12 + 44 * Math.sin(a)];
+      });
+      piece(c, strip(arc, 12), '#F6ECD2', { lift: 0.2, wobble: 0, seed: 1342 });
+    }
     if (mode === 'ring') { piece(c, ell(0, -20, 74, 74, 26), acc, { lift: 0.6, seed: 1325 }); piece(c, strip(smooth([[-34, -2], [-26, -36], [0, -48], [26, -36], [34, -2]], false, 5), 17), '#F6ECD2', { lift: 0.3, seed: 1326, wob: 0.5 }); }
     if (mode === 'sms') { header(a[1] || 'Tin nhắn'); const yb = bubble(a[0] || '', -136, 6);
       if (yb < 150) { piece(c, rect(-112, yb + 20, 70, 6), PAL.greyWarm, { lift: 0, wob: 0.5 }); } }

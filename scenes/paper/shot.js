@@ -82,8 +82,8 @@
     notes: { w: 250, h: 150, max: 2.3, draw: (c, x, y, s, deg, a) => P.props.notes(c, x, y, s, { n: clamp(+a[0] || 5, 1, 7), fan: 0.9, deg }) },
     paper: { w: 120, h: 160, max: 3.0, draw: (c, x, y, s, deg, a) => P.props.paper(c, x, y, s, { deg, title: a[0], lift: 1.5 }) },
     ticket: { w: 90, h: 124, max: 3.2, draw: (c, x, y, s, deg, a) => P.props.ticket(c, x, y, s, { deg, n: a[0], lift: 1.5 }) },
-    // phone | phone:ring | phone:sms|message|sender | phone:call|caller|small line | phone:link|message|link text   (bh: height on a board)
-    phone: { w: 400, h: 540, max: 1.25, bh: 520, modes: ['ring', 'sms', 'call', 'link'], draw: (c, x, y, s, deg, a, t) => P.props.phoneScreen(c, x, y, s, { deg: deg * 0.6, mode: a[0] || '', lines: a.slice(1), t }) },
+    // phone | phone:ring | phone:loading | phone:sms|message|sender | phone:call|caller|small line | phone:link|message|link text   (bh: height on a board)
+    phone: { w: 400, h: 540, max: 1.25, bh: 520, modes: ['ring', 'sms', 'call', 'link', 'loading'], draw: (c, x, y, s, deg, a, t) => P.props.phoneScreen(c, x, y, s, { deg: deg * 0.6, mode: a[0] || '', lines: a.slice(1), t }) },
   };
   const TACC = ['teacup', 'pencil', 'hand'];                               // dressing of the tabletop: they take no cell
   const WSTYLE = { tag: 76, plaque: 62, label: 62, slip: 80, head: 116 };  // word styles and their text size
@@ -117,7 +117,6 @@
     for (const s of sets) if (!P.sets[s]) unknown(id, 'set', s, Object.keys(P.sets));
     if (layout === 'stage' && !sets.length) unknown(id, 'set', shot.set, stageSets);
     if (layout === 'table') { if (sets.length && sets[0] !== 'table') E(id, `layout "table" draws the tabletop: set must be "table" or left out, not "${sets[0]}"`); sets = ['table']; }
-    else if (layout === 'board') sets = [];
     else for (const s of sets) if (!SETS[s]) E(id, `set "${s}" is a tabletop seen from above: use it with layout "table" (sets for ${layout}: ${stageSets.join(', ')})`);
     if (layout === 'split' && sets.length === 1) sets = [sets[0], sets[0]];
     if (layout !== 'split' && sets.length > 1) E(id, `layout "${layout}" takes one set, not ${sets.length}`);
@@ -239,7 +238,7 @@
       if (!name) { const pool = (d.sit ? sd.sit : []).concat(sd.stand); name = pool.find(n => !used.has(n)) || pool[0]; used.add(name); }
       const sl = sd.slots[name];
       return Object.assign({}, a, { slot: name, x: sl.x, y: sl.y ?? sd.y, z: sl.z ?? ZF, scale: sl.scale ?? 0.95, behind: !!sl.behind, slotFacing: sl.facing,
-        seat: d.sit ? (sl.seat || (d.sit === 'chair' ? 'chair' : 'low')) : null, autoSeat: !!d.sit && !sl.seat });
+        seat: d.sit ? (sl.seat || (d.sit === 'chair' ? 'chair' : 'low')) : null, autoSeat: !!d.sit && (sl.autoSeat || !sl.seat) });
     });
     acts.forEach(a => { if (a.facing == null) { const o = acts.filter(b => b !== a);
       a.facing = a.slotFacing || (o.length ? (o.reduce((s, b) => s + b.x, 0) / o.length >= a.x ? 1 : -1) : a.x <= 1150 ? 1 : -1); } finishActor(a); });
@@ -514,8 +513,24 @@
   }
   function drawBoard(c, S, dyn, o, L) {
     const pl = S.plan, ac = ACCENT[(S.film && S.film.accent) || 'indigo']; if (o.only === 3) return;
-    L(0, () => { piece(c, rect(-400, -300, 2720, 1700), '#EADBBD', { lift: 0, seed: 1 }); piece(c, rrect(110, 80, 1700, 900, 46), ac.soft, { seed: 10, lift: 1.2 });
-      piece(c, rect(-500, 800, 2920, 700), '#C7AE88', { seed: 5, lift: 1.4 }); });
+    const location = S.sets[0];
+    if (location) {
+      P.zOnly = o.only == null ? null : z => bucket(z) === o.only;
+      try {
+        P.sets[location](c, dyn.t ?? 2, { x: 0, y: 65, zoom: 1 }, null, { board: true });
+      } finally {
+        P.zOnly = null;
+      }
+      L(1, () => {
+        const actor = pl.acts[0];
+        const left = actor && actor.x < 960 ? 602 : 95;
+        const right = actor && actor.x > 960 ? 1327 : 1825;
+        piece(c, rrect(left, 69, right - left, 810, 32), '#F5E9D1', { lift: 1.1, alpha: 0.96, seed: 870 });
+      });
+    } else {
+      L(0, () => { piece(c, rect(-400, -300, 2720, 1700), '#EADBBD', { lift: 0, seed: 1 }); piece(c, rrect(110, 80, 1700, 900, 46), ac.soft, { seed: 10, lift: 1.2 });
+        piece(c, rect(-500, 800, 2920, 700), '#C7AE88', { seed: 5, lift: 1.4 }); });
+    }
     L(1, () => pl.acts.forEach(a => { if (a.autoSeat) seat(c, a); P.puppet(c, a.x, a.y + rise(S, a, dyn), puppetArgs(S, a, dyn)); }));
     L(2, () => pl.figs.forEach((f, i) => TPROP[f.p.kind].draw(c, f.x, f.y - (S.hook && S.enter && dyn.anim ? (1 - back(clamp((dyn.t - 0.2 - 0.16 * i) / 0.45))) * 1000 : 0), f.s, f.deg, f.p.args, dyn.t ?? undefined)));
   }
@@ -588,7 +603,7 @@
     emotions: Object.keys(P.EMO), hold: Object.keys(HOLD), floorProps: Object.keys(FLOOR), tableProps: Object.keys(TPROP).concat(TACC), wordStyles: Object.keys(WSTYLE), devices: Object.keys(DEVS), cams: CAMS,
     accents: Object.keys(ACCENT), frames: Object.keys(FRAME) };
   // a set drawn for ONE film (projects/<id>/paper/film.js, docs/PAPER_MODE.md "Sets of the film"): P.filmSet(name, spec, draw)
-  //   spec {slots: {name: {x, y?, seat?: 'low'|'chair', facing?, behind?}}, sit?: [seat slots], stand?: [standing slots], y?: floor (925), signs?}
+  //   spec {slots: {name: {x, y?, seat?: 'low'|'chair', autoSeat?, facing?, behind?}}, sit?: [seat slots], stand?: [standing slots], y?: floor (925), signs?}
   //   draw(c, t, cam, actors, o) like the kit's sets: P.layer(c, cam, z, fn) back to front, actors(c) inside the floor layer (z 0.78)
   const KIT_SETS = new Set(Object.keys(SETS).concat('table'));
   P.filmSet = (name, spec, draw) => {
