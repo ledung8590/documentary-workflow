@@ -764,4 +764,7 @@
     });
     layer(c, cam, 1, () => { for (let i = 0; i < 8; i++) blob(c, 1620 + rnd(i, 831) * 380, -10 + rnd(i, 832) * 170, 90 + rnd(i, 833) * 50, i % 2 ? PAL.mossDark : '#5F7044', 871 + i, { lift: 2, sx: 1.3 }); });
   };
+
+  // helpers a film's own sets may use (projects/<id>/paper/film.js)
+  P.draw = { blob, win, door, tiles, areca, banana, hen };
 })();

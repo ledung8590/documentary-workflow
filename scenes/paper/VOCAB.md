@@ -51,7 +51,30 @@ The audience is older people (user 2026-12-04, "người già minh họa vậy c
 | `split` | `["factory","alley"]` (one name = same set twice) | 2 (left, right) | divider in the middle |
 | `board` | none | 0-1 | plain paper board, words and one device |
 
-## Sets and slots (`who[].slot`)
+## Sets and people of the film (`projects/<id>/paper/film.js`, `paper.py` checks it)
+Every film draws its own places and makes its own people; the kit sets and people below are examples to read, never used in a film
+(`paper-own-set`, `paper-own-cast`), and a film.js that repeats another film's is a copy (`paper-own-copy`). Imagine them from the
+script: who is this about, where do they live, what does their place look like (a thatched hut with woven bamboo walls for a poor
+household, a rusty tin roof for a near-poor one, …). Both stills and animated clips load the file after the kit.
+```js
+(function () {
+  const { PAL, piece, rect, rrect, ell, smooth, strip, shade, lerp, rnd, at, text, layer, DEG } = P, pr = P.props, { blob, win, door, tiles, areca, banana, hen } = P.draw;
+  // a place: slots are where people stand (x = hips) or sit (seat 'low' = top 86 above the floor at y 925, 'chair')
+  P.filmSet('hutYard', { slots: { step: { x: 520, seat: 'low', facing: 1 }, yard: { x: 1150 }, left: { x: 300 }, right: { x: 1400 } } },
+    (c, t, cam, actors, o) => {
+      layer(c, cam, 0, () => { /* sky */ });  layer(c, cam, 0.22, () => { /* far */ });  layer(c, cam, 0.58, () => { /* house */ });
+      layer(c, cam, 0.78, () => { /* ground, things in the yard */ if (actors) actors(c); });  layer(c, cam, 1, () => { /* foreground */ });
+    });
+  // a person: P.person options (puppet.js): gender, skin, hair, grey, stoop, wrinkles, hairStyle bun|bob|pony|short, hat non|nonBack|scarf|cap,
+  // top blouse|uniform|shirt|cardigan, topColor, innerColor, sleeve, bottomColor, wide, apron, badge, shoe, build; let age change them
+  P.filmPerson('baNam', (age, look) => ({ gender: 'f', grey: 0.8, stoop: 0.4, wrinkles: 0.9, hairStyle: 'bun', hat: 'scarf', top: 'blouse', topColor: '#7E6A8A' }));
+})();
+```
+Then `"film": {"cast": {"A": {"preset": "baNam", "age": 68}}, "sets": ["hutYard", "table"]}` and `"set": "hutYard"` in the shots.
+Draw with the kit's paper pieces (`piece`, `layer` depth 0 / 0.22 / 0.4 / 0.58 / 0.78 / 1), as `scenes/paper/props.js` does; render a
+few stills (`node scripts/paperstills.mjs <id> --only P001,P002`) and look at them before writing the rest.
+
+## Sets and slots of the kit (examples only, `who[].slot`)
 - `alley`: stool, stall, left, center, right
 - `factory`: gate, left, center, right
 - `office`: counter, counter2, clerk, clerk2 (behind the glass), bench, bench2, left, center, right

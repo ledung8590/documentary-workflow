@@ -587,4 +587,23 @@
   P.shotVocab = { layouts: LAYOUTS, sets: Object.fromEntries(Object.entries(SETS).map(([k, v]) => [k, Object.keys(v.slots)])), tableSet: 'table', presets: Object.keys(P.people), poses: Object.keys(POSES),
     emotions: Object.keys(P.EMO), hold: Object.keys(HOLD), floorProps: Object.keys(FLOOR), tableProps: Object.keys(TPROP).concat(TACC), wordStyles: Object.keys(WSTYLE), devices: Object.keys(DEVS), cams: CAMS,
     accents: Object.keys(ACCENT), frames: Object.keys(FRAME) };
+  // a set drawn for ONE film (projects/<id>/paper/film.js, docs/PAPER_MODE.md "Sets of the film"): P.filmSet(name, spec, draw)
+  //   spec {slots: {name: {x, y?, seat?: 'low'|'chair', facing?, behind?}}, sit?: [seat slots], stand?: [standing slots], y?: floor (925), signs?}
+  //   draw(c, t, cam, actors, o) like the kit's sets: P.layer(c, cam, z, fn) back to front, actors(c) inside the floor layer (z 0.78)
+  const KIT_SETS = new Set(Object.keys(SETS).concat('table'));
+  P.filmSet = (name, spec, draw) => {
+    if (KIT_SETS.has(name)) throw new Error(`film set "${name}": the kit already has a set of that name`);
+    if (!/^[a-z][A-Za-z0-9]*$/.test(name) || !spec || !spec.slots || typeof draw !== 'function') throw new Error(`film set "${name}": P.filmSet(name, {slots, sit, stand}, draw)`);
+    const slots = Object.keys(spec.slots), seats = slots.filter(k => spec.slots[k].seat);
+    SETS[name] = Object.assign({ y: 925, opts: {}, sit: seats, stand: slots.filter(k => !spec.slots[k].seat && !spec.slots[k].behind) }, spec);
+    P.sets[name] = draw; P.shotVocab.sets[name] = slots;
+  };
+  // a person made for ONE film: P.filmPerson(name, (age, look) => P.person({...})), then cast {"A": {"preset": name, "age": 64}}.
+  // P.person's options (gender, skin, hair, hairStyle, hat, top, colours, apron, build, ...) are listed in puppet.js; age the person with age.
+  const KIT_PEOPLE = new Set(Object.keys(P.people));
+  P.filmPerson = (name, fn) => {
+    if (KIT_PEOPLE.has(name)) throw new Error(`film person "${name}": the kit already has a person of that name`);
+    if (!/^[a-z][A-Za-z0-9]*$/.test(name) || typeof fn !== 'function') throw new Error(`film person "${name}": P.filmPerson(name, (age, look) => P.person({...}))`);
+    P.people[name] = (age, look = {}) => P.person(Object.assign({}, fn(age, look), look)); P.shotVocab.presets = Object.keys(P.people);
+  };
 })();

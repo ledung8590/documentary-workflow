@@ -31,6 +31,11 @@ STILL_MAX = 0.15       # share of shots with neither a person nor a device (thin
 PEOPLE_MIN = 0.70      # share of shots with a person
 COMPARE_EVERY = 240.0  # at least one `tiers` or `sum` figure per this many seconds of film
 SUB_SIZE = 56          # burned-in subtitle size for paper films (house default 46)
+# Every film draws its own sets and people (user 2026-12-05: "để nội dung luôn mới ... mỗi video phải tự hình dung vẽ mới";
+# "cả người cũng thế, chỉ fx là xài lại được"): projects/<id>/paper/film.js with P.filmSet / P.filmPerson. The kit's sets and
+# people are examples to learn from, never used in a film; a film.js that repeats another film's lines is a copy.
+OWN_ONLY = True
+COPY_MAX = 0.30        # share of a film.js's long lines that may also be in another film's film.js
 SIG_MAX, RUN_MAX, LAYOUTS_MIN = 8, 6, 3   # variety inside one film (PLAN "Variety guard")
 # still-image moves (render_fx.custom_box): zoom changes at most 8 %, the frame centre moves at most 4 % of the width
 CAMS = {
@@ -166,6 +171,33 @@ def readable(sj, dur):
     return out
 
 
+def own_made(sj, d):
+    """Sets and people come from the film's own paper/film.js, not from the kit, and are not copied from another film."""
+    out = []; f = d / 'paper' / 'film.js'
+    src = f.read_text(encoding='utf-8') if f.exists() else ''
+    sets = set(re.findall(r'''P\.filmSet\(\s*['"](\w+)''', src)); people = set(re.findall(r'''P\.filmPerson\(\s*['"](\w+)''', src))
+    as_list = lambda v: [] if v is None else [v] if isinstance(v, str) else list(v)  # noqa: E731
+    used = [(s.get('id'), x) for s in sj.get('shots') or [] if s.get('layout') not in ('board', 'table') for x in as_list(s.get('set')) if x != 'table']
+    bad = sorted({x for _, x in used if x not in sets})
+    if bad:
+        ids = [i for i, x in used if x not in sets]
+        out.append(('!!', 'paper-own-set', f'{len(ids)} shots use sets that are not drawn in paper/film.js ({", ".join(bad)}): every film draws its own places '
+                    f'with P.filmSet, the kit sets are only examples to read ({", ".join(ids[:10])}...)'))
+    cast = (sj.get('film') or {}).get('cast') or {}
+    bad = sorted({k for k, v in cast.items() if (v or {}).get('preset') not in people})
+    if bad:
+        out.append(('!!', 'paper-own-cast', f'cast {", ".join(bad)} use kit people: every film makes its own people with P.filmPerson in paper/film.js'))
+    mine = {ln.strip() for ln in src.splitlines() if len(ln.strip()) >= 40}
+    for g in sorted((ROOT / 'projects').glob('*/paper/film.js')):
+        if mine and g.parent.parent.resolve() != d.resolve():
+            theirs = {ln.strip() for ln in g.read_text(encoding='utf-8', errors='replace').splitlines() if len(ln.strip()) >= 40}
+            share = len(mine & theirs) / len(mine)
+            if share > COPY_MAX:
+                out.append(('!!', f'paper-own-copy:{g.parent.parent.name}', f'paper/film.js repeats {share:.0%} of {g.parent.parent.name}/paper/film.js '
+                            f'(limit {COPY_MAX:.0%}): imagine and draw the places and people anew'))
+    return out
+
+
 def log_rows(p):
     """scenes/paper/LOG.md, one table row per film, oldest first: | film | cast | accent | frame | opening set |"""
     rows = []
@@ -242,6 +274,8 @@ def check(job, quiet=False):
         if hook and beats < HOOK_PUNCH:
             finds.append(('!!', 'paper-hook-flat', f'the first {HOOK_S:g} s have {beats} punch/device moment(s): at least {HOOK_PUNCH} (`punch` on the striking word)'))
         finds += readable(sj, dur)
+        if OWN_ONLY:
+            finds += own_made(sj, d)
         finds += variety(sj, d)
         if not quiet and lens:
             print(f'paper: {len(lens)} shots over {dur:.1f} s, average {sum(n for _, n in lens) / len(lens):.1f} s '

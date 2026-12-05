@@ -127,13 +127,14 @@ def kit_hash():
 def write_stubs(d, sj, spans, timing, fps, kit=''):
     """Stubs of every device shot that is on the timeline. Returns [{id, stub, out, seconds, hash, key, note}]; a stub file
     is rewritten only when its text changes."""
-    out = []; (d / 'paper').mkdir(exist_ok=True)
+    out = []; (d / 'paper').mkdir(exist_ok=True); own = d / 'paper' / 'film.js'
+    own = own.read_text(encoding='utf-8') + '\n' if own.exists() else ''   # the film's own sets and people (P.filmSet, P.filmPerson) go before the scene
     for s in sj.get('shots') or []:
         if s.get('id') not in spans or not (s.get('dev') or spans[s['id']][0] < PAPER.HOOK_S):
             continue   # animated clips: device shots, and every shot of the opening (hook)
         a, b = spans[s['id']]; seconds = round(round((b - a) * fps) / fps, 4)
         shot, key, note = scene_shot(s, a, b, timing)
-        text = stub_text(shot, sj.get('film') or {}, seconds); p = d / 'paper' / f'{s["id"]}.js'
+        text = own + stub_text(shot, sj.get('film') or {}, seconds); p = d / 'paper' / f'{s["id"]}.js'
         if not p.exists() or p.read_text(encoding='utf-8') != text:
             p.write_text(text, encoding='utf-8', newline='\n')
         out.append({'id': s['id'], 'stub': p, 'out': d / 'media' / 'paper' / f'{s["id"]}.mp4', 'seconds': seconds, 'key': key, 'note': note,

@@ -45,6 +45,10 @@ const done = async code => { await browser.close(); server.close(); process.exit
 
 await page.goto(`${base}/scenes/paper/stills.html`);
 const info = await page.evaluate(() => window.setup());
+const filmSets = dir && path.join(dir, 'paper', 'film.js'), filmSetsJs = filmSets && fs.existsSync(filmSets) ? fs.readFileSync(filmSets, 'utf8') : '';
+if (filmSetsJs) { try { await page.addScriptTag({ content: filmSetsJs }); } catch (e) { pageErr = e; }
+  if (pageErr) { console.error(`!! paper/film.js: ${String(pageErr.message).split('\n')[0]}`); await done(1); }
+  Object.assign(info.vocab, await page.evaluate(() => ({ sets: P.shotVocab.sets }))); }
 if (has('--vocab')) { console.log(JSON.stringify(info.vocab, null, 1)); await done(0); }
 if (info.fonts.includes(false)) { console.error('!! a kit font did not load (assets/fonts/BeVietnamPro-*.ttf, SourceSerif4.ttf): Vietnamese text would fall back'); await done(1); }
 
@@ -61,7 +65,7 @@ if (has('--diff')) {   // self-test: the four layers laid over each other agains
 }
 
 const out = path.join(dir, 'media', 'paper'); fs.mkdirSync(out, { recursive: true });
-const kit = sha(['paper.js', 'puppet.js', 'props.js', 'devices.js', 'shot.js', 'stills.html', 'fonts.css'].map(f => fs.readFileSync(path.join(KIT, f))).join('\n'));
+const kit = sha(['paper.js', 'puppet.js', 'props.js', 'devices.js', 'shot.js', 'stills.html', 'fonts.css'].map(f => fs.readFileSync(path.join(KIT, f))).join('\n') + filmSetsJs);
 const hashFile = path.join(out, 'hashes.json'); let hashes = {};
 try { hashes = JSON.parse(fs.readFileSync(hashFile, 'utf8')); } catch {}
 const only = opt('--only', null) ? new Set(opt('--only').split(',').map(s => s.trim())) : null;

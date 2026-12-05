@@ -11,7 +11,7 @@ import paper as PAPER
 
 @pytest.fixture(autouse=True)
 def no_hook(monkeypatch):
-    monkeypatch.setattr(PAPER, 'HOOK_S', 0.0)
+    monkeypatch.setattr(PAPER, 'HOOK_S', 0.0); monkeypatch.setattr(PAPER, 'OWN_ONLY', False)
 
 
 FILM = {'cast': {'A': {'preset': 'xoi', 'age': 55}}, 'accent': 'indigo', 'frame': 'kraft'}

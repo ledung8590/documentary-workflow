@@ -14,7 +14,7 @@ DUR = 62.0
 @pytest.fixture(autouse=True)
 def no_hook(monkeypatch):
     """The made-up films are one minute long: the opening rules have their own tests (test_hook_*)."""
-    monkeypatch.setattr(P, 'HOOK_S', 0.0)
+    monkeypatch.setattr(P, 'HOOK_S', 0.0); monkeypatch.setattr(P, 'OWN_ONLY', False)
 
 
 def timing():
@@ -194,3 +194,16 @@ def test_readable_rules():
     good = {'shots': [{'id': f'P{i:03}', 'who': who, 'props': ['paper:Sổ BHXH']} for i in range(1, 9)]
             + [{'id': 'P009', 'dev': {'kind': 'tiers'}}, {'id': 'P010', 'who': who, 'dev': {'kind': 'sum'}}]}
     assert P.readable(good, 600.0) == []
+
+
+def test_own_sets_and_people(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, 'ROOT', tmp_path)
+    d = tmp_path / 'projects' / 'f2'; (d / 'paper').mkdir(parents=True)
+    sj = {'film': {'cast': {'A': {'preset': 'xoi'}}}, 'shots': [{'id': 'P001', 'layout': 'stage', 'set': 'alley'}, {'id': 'P002', 'layout': 'table'}]}
+    assert {f[1] for f in P.own_made(sj, d)} == {'paper-own-set', 'paper-own-cast'}
+    js = "P.filmSet('hutYard', {slots: {}}, () => {});\nP.filmPerson('baNam', () => ({}));\n" + '\n'.join(f'      piece(c, rect({i}, 0, 100, 100), PAL.moss, {{ seed: {i} }});' for i in range(20))
+    (d / 'paper' / 'film.js').write_text(js, encoding='utf-8')
+    sj = {'film': {'cast': {'A': {'preset': 'baNam'}}}, 'shots': [{'id': 'P001', 'layout': 'split', 'set': ['hutYard', 'hutYard']}]}
+    assert P.own_made(sj, d) == []
+    old = tmp_path / 'projects' / 'f1' / 'paper'; old.mkdir(parents=True); (old / 'film.js').write_text(js, encoding='utf-8')
+    assert [f[1] for f in P.own_made(sj, d)] == ['paper-own-copy:f1']
