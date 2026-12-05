@@ -65,7 +65,7 @@ def previous(story=False, skip=None, paper=False):
         import paper as PAPER
         log = ROOT / 'scenes' / 'paper' / 'LOG.md'
         films = [r['film'] for r in PAPER.log_rows(log)] if log.exists() else []
-        fs = [f for film in films for f in (ROOT / 'output' / film).glob('*.jpg')]
+        fs = [f for film in films for f in [*(ROOT / 'output' / film).glob('*.jpg'), *(ROOT / 'published' / 'paper' / film).glob('*.jpg')]]   # after paper_done.py
         return sorted([f for f in fs if skip is None or f.resolve() != Path(skip).resolve()], key=lambda f: f.stat().st_mtime, reverse=True)
     pat = 'stories/published/thumbs/*.jpg' if story else 'evidence/*/video/*.jpg'
     fs = [f for f in ROOT.glob(pat) if f.name.lower() != 'thumbnail.jpg' or len(list(f.parent.glob('*.jpg'))) == 1]  # the renamed copy stands for the film

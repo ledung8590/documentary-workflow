@@ -207,3 +207,13 @@ def test_own_sets_and_people(tmp_path, monkeypatch):
     assert P.own_made(sj, d) == []
     old = tmp_path / 'projects' / 'f1' / 'paper'; old.mkdir(parents=True); (old / 'film.js').write_text(js, encoding='utf-8')
     assert [f[1] for f in P.own_made(sj, d)] == ['paper-own-copy:f1']
+
+
+def test_own_copy_reads_published_films(tmp_path, monkeypatch):
+    monkeypatch.setattr(P, 'ROOT', tmp_path)
+    d = tmp_path / 'projects' / 'f2'; (d / 'paper').mkdir(parents=True)
+    js = "P.filmSet('hutYard', {slots: {}}, () => {});\nP.filmPerson('baNam', () => ({}));\n" + '\n'.join(f'      piece(c, rect({i}, 0, 100, 100), PAL.moss, {{ seed: {i} }});' for i in range(20))
+    (d / 'paper' / 'film.js').write_text(js, encoding='utf-8')
+    old = tmp_path / 'published' / 'paper' / 'f1'; old.mkdir(parents=True); (old / 'film.js').write_text(js, encoding='utf-8')
+    sj = {'film': {'cast': {'A': {'preset': 'baNam'}}}, 'shots': [{'id': 'P001', 'layout': 'stage', 'set': 'hutYard'}]}
+    assert [f[1] for f in P.own_made(sj, d)] == ['paper-own-copy:f1']

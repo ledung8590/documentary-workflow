@@ -188,12 +188,14 @@ def own_made(sj, d):
     if bad:
         out.append(('!!', 'paper-own-cast', f'cast {", ".join(bad)} use kit people: every film makes its own people with P.filmPerson in paper/film.js'))
     mine = {ln.strip() for ln in src.splitlines() if len(ln.strip()) >= 40}
-    for g in sorted((ROOT / 'projects').glob('*/paper/film.js')):
-        if mine and g.parent.parent.resolve() != d.resolve():
+    olds = sorted((ROOT / 'projects').glob('*/paper/film.js')) + sorted((ROOT / 'published' / 'paper').glob('*/film.js'))   # paper_done.py keeps them
+    for g in olds:
+        if mine and g.parent.parent.resolve() != d.resolve() and g.parent.resolve() != d.resolve():
             theirs = {ln.strip() for ln in g.read_text(encoding='utf-8', errors='replace').splitlines() if len(ln.strip()) >= 40}
             share = len(mine & theirs) / len(mine)
             if share > COPY_MAX:
-                out.append(('!!', f'paper-own-copy:{g.parent.parent.name}', f'paper/film.js repeats {share:.0%} of {g.parent.parent.name}/paper/film.js '
+                who = g.parent.name if g.parent.parent.name == 'paper' and g.parent.parent.parent.name == 'published' else g.parent.parent.name
+                out.append(('!!', f'paper-own-copy:{who}', f'paper/film.js repeats {share:.0%} of the film.js of {who} '
                             f'(limit {COPY_MAX:.0%}): imagine and draw the places and people anew'))
     return out
 
