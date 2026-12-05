@@ -25,6 +25,12 @@ MAX_DEV = 20.0
 # animated clip (people rise onto the stage, things drop in, words pop, harder push, `punch` push-in on a word), at most
 # HOOK_MAX s long, the first one a person, and at least HOOK_PUNCH punches or devices in it.
 HOOK_S, HOOK_MAX, HOOK_PUNCH = 30.0, 4.5, 2
+# Easy to read for viewers 55+ (user 2026-12-04, first Codex film: 63 of 373 shots were tables of blank ruled sheets, figures were
+# printed small in sheet titles, the pension comparison never put the two amounts side by side, 119 shots had nobody in them):
+STILL_MAX = 0.15       # share of shots with neither a person nor a device (things on a table, words alone)
+PEOPLE_MIN = 0.70      # share of shots with a person
+COMPARE_EVERY = 240.0  # at least one `tiers` or `sum` figure per this many seconds of film
+SUB_SIZE = 56          # burned-in subtitle size for paper films (house default 46)
 SIG_MAX, RUN_MAX, LAYOUTS_MIN = 8, 6, 3   # variety inside one film (PLAN "Variety guard")
 # still-image moves (render_fx.custom_box): zoom changes at most 8 %, the frame centre moves at most 4 % of the width
 CAMS = {
@@ -131,6 +137,35 @@ def signature(s):
             tuple(sorted(kind(p) for p in s.get('props') or [])))
 
 
+def readable(sj, dur):
+    """The rules that keep a paper film easy to follow for older viewers."""
+    out = []; shots = sj.get('shots') or []
+    if not shots:
+        return out
+    kind = lambda p: str(p if isinstance(p, str) else (p or {}).get('kind', '')).split(':')[0].split('@')[0]  # noqa: E731
+    for s in shots:
+        for p in s.get('props') or []:
+            k = kind(p); args = str(p).split(':', 1)[1].split('@')[0] if isinstance(p, str) and ':' in str(p) else ''
+            if k == 'paper' and args and (re.search(r'\d', args) or len(args.split()) > 4):
+                out.append(('!!', f'paper-sheet-text:{s.get("id")}', f'{s.get("id")}: the sheet title "{args}" prints small: a sheet title is a short name '
+                            '(at most 4 syllables, no number); put the figure in words[] with "on" so it is big'))
+    still = [s.get('id') for s in shots if not s.get('who') and not s.get('dev')]
+    if len(still) > STILL_MAX * len(shots):
+        out.append(('!!', 'paper-still-life', f'{len(still)} shots are things on a table or words with nobody and no figure (limit {int(STILL_MAX * len(shots))}, '
+                    f'{STILL_MAX:.0%}): papers, booklets and phones alone say little to an older viewer; show the person holding them and reacting, '
+                    f'or turn the numbers into a figure ({", ".join(still[:12])}...)'))
+    people = sum(1 for s in shots if s.get('who'))
+    if people < PEOPLE_MIN * len(shots):
+        out.append(('!!', 'paper-people', f'{people} of {len(shots)} shots have a person ({people / len(shots):.0%}; at least {PEOPLE_MIN:.0%}): '
+                    'put the person the sentence is about in the picture, reacting to the figure'))
+    figs = sum(1 for s in shots if (s.get('dev') or {}).get('kind') in ('tiers', 'sum'))
+    need = int(dur // COMPARE_EVERY)
+    if figs < need:
+        out.append(('!!', 'paper-compare', f'{figs} tiers/sum figures for {dur / 60:.0f} minutes (at least {need}, one per {COMPARE_EVERY / 60:.0f} min): '
+                    'every comparison of two or more amounts is shown side by side (tiers), every calculation as a sum'))
+    return out
+
+
 def log_rows(p):
     """scenes/paper/LOG.md, one table row per film, oldest first: | film | cast | accent | frame | opening set |"""
     rows = []
@@ -206,6 +241,7 @@ def check(job, quiet=False):
         beats = sum(1 for s, _ in hook if s.get('punch') or s.get('dev'))
         if hook and beats < HOOK_PUNCH:
             finds.append(('!!', 'paper-hook-flat', f'the first {HOOK_S:g} s have {beats} punch/device moment(s): at least {HOOK_PUNCH} (`punch` on the striking word)'))
+        finds += readable(sj, dur)
         finds += variety(sj, d)
         if not quiet and lens:
             print(f'paper: {len(lens)} shots over {dur:.1f} s, average {sum(n for _, n in lens) / len(lens):.1f} s '
@@ -249,6 +285,7 @@ def build(d, tl, sj, timing, dur):
         clips.append(c)
     next(t for t in tl['tracks'] if t['id'] == 'video')['clips'] = clips
     tl['fx'] = {**(tl.get('fx') or {}), 'subtitles': True}   # burned-in subtitles stay on (older viewers)
+    tl['subtitle_style'] = {'size': SUB_SIZE, **(tl.get('subtitle_style') or {})}   # larger for 55+ eyes; a studio change wins
     return f'{len(clips)} paper stills, 0.00-{clips[-1]["end"]:.2f} s' + (f', {sum(1 for c in clips if c.get("paper_dev"))} to animate' if any(c.get('paper_dev') for c in clips) else '')
 
 

@@ -34,6 +34,14 @@ another, words pop in, the camera pushes harder. Write it like a trailer, not li
 - at least 2 beats (`punch` or `dev`) in the 30 s (`paper-hook-flat`), on the most surprising words;
 - give the people `then` so their face reacts on the word; change layout almost every shot.
 
+## Easy for a 55+ viewer (`paper.py` checks it)
+The audience is older people (user 2026-12-04, "người già minh họa vậy có dễ hiểu chưa"). A picture must say the point without reading:
+- a person in at least 70% of shots (`paper-people`), the one the sentence is about, reacting to the figure;
+- at most 15% of shots with nobody and no device (`paper-still-life`): papers, booklets or a phone alone on a table say little; put them in a person's hands;
+- a sheet's title is at most 4 syllables and has no number (`paper-sheet-text`); a figure goes in `words[]` with `on`, large;
+- every comparison of two or more amounts is `tiers` side by side, every calculation a `sum`; at least one per 4 minutes (`paper-compare`);
+- subtitles are drawn at size 56 for paper films.
+
 ## Layouts
 | layout | set | people | notes |
 |---|---|---|---|

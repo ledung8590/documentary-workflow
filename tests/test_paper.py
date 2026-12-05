@@ -183,3 +183,14 @@ def test_hook_rules(tmp_path, monkeypatch):
                  shot(6, 'S002 "mươi"', 'stage'), shot(7, 'S002 "năm"', 'close'), shot(8, 'S002 "đóng"', 'board', None), shot(9, 'S003', 'split'),
                  shot(10, 'S003 "hai"'), shot(11, 'S003 "mươi"', 'table', None, who=[], props=['booklet']), shot(12, 'S003 "năm"', 'close'), shot(13, 'S003 "đóng"', 'board', None), shot(14, 'S004', 'split')])
     assert not [i for i in ids(project(tmp_path, fast)) if i.startswith('paper-hook')]
+
+
+def test_readable_rules():
+    who = [{'p': 'A', 'pose': 'stand', 'emo': 'calm'}]
+    bad = {'shots': [{'id': 'P001', 'props': ['paper:Lương 6 triệu mỗi tháng']}, {'id': 'P002', 'props': ['booklet']},
+                     {'id': 'P003', 'who': who}, {'id': 'P004', 'who': who, 'dev': {'kind': 'flip'}}]}
+    got = {f[1] for f in P.readable(bad, 600.0)}
+    assert {'paper-sheet-text:P001', 'paper-still-life', 'paper-people', 'paper-compare'} <= got
+    good = {'shots': [{'id': f'P{i:03}', 'who': who, 'props': ['paper:Sổ BHXH']} for i in range(1, 9)]
+            + [{'id': 'P009', 'dev': {'kind': 'tiers'}}, {'id': 'P010', 'who': who, 'dev': {'kind': 'sum'}}]}
+    assert P.readable(good, 600.0) == []
