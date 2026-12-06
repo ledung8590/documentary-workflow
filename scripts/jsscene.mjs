@@ -9,7 +9,7 @@
 //   --engine paper           the page that draws the scene: scenes/paper/engine.html (paper kit, genre "giay"; stubs from
 //                            scripts/paper_fx.py) in the place of scenes/engine.html. No look, typing, texts or events there.
 // The scene file sets window.SCENE = {duration, bg, draw(c, t, L)}; see docs/SCENES.md.
-import fs from 'fs'; import http from 'http'; import path from 'path'; import { spawn } from 'child_process';
+import fs from 'fs'; import http from 'http'; import path from 'path'; import { spawn, spawnSync } from 'child_process';
 import { fileURLToPath } from 'url';
 import { chromium } from 'playwright-core';
 
@@ -78,16 +78,47 @@ if (args.includes('--typing')) {  // spans [[a, b], ...] (scene seconds) where L
   fs.mkdirSync(path.dirname(out), { recursive: true });
   const alpha = args.includes('--alpha');  // PNG frames with transparency -> PNG-in-MOV (rgba), read by render_fx.MediaLayer
   if (alpha) await page.evaluate(() => { document.documentElement.style.background = document.body.style.background = 'transparent'; });
-  const enc = alpha ? ['-c:v', 'png', '-pix_fmt', 'rgba', out] : ['-c:v', 'libx264', '-preset', 'medium', '-crf', '16', '-pix_fmt', 'yuv420p', out];
+  // Speed (bench 2026-12-06, 56 Hiroshima scenes, i5-14600KF + 4070 Ti SUPER): the frame grab was the cost (~35 ms page.screenshot,
+  // drawing ~1 ms). Reading the frame off the scene canvas (~17 ms, pixel-identical: SSIM 1.0) + NVENC cq 14 (SSIM/PSNR >= x264 crf 16)
+  // + 6 scenes at a time = 2.3x faster than screenshot + x264 + 3. JSSCENE_SHOT=shot / JSSCENE_ENC=x264 bring back the old path.
+  const NV = (process.env.JSSCENE_ENC || 'nvenc') === 'nvenc';  // NVENC: the GPU encodes, the CPU only draws and grabs frames
+  const enc = alpha ? ['-c:v', 'png', '-pix_fmt', 'rgba', out]
+    : NV ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-tune', 'hq', '-rc', 'vbr', '-cq', process.env.JSSCENE_CQ || '14', '-b:v', '0', '-profile:v', 'high', '-pix_fmt', 'yuv420p', out]
+    : ['-c:v', 'libx264', '-preset', 'medium', '-crf', process.env.JSSCENE_CRF || '16', '-pix_fmt', 'yuv420p', out];
+  const PROF = process.env.JSSCENE_PROF === '1', tm = { draw: 0, shot: 0, pipe: 0 }, now = () => performance.now();
+  // the scene pages (scenes/engine.html, scenes/paper/engine.html) draw the whole frame on one 1920x1080 canvas #c; any other page is screenshotted
+  const CANVAS = !alpha && (process.env.JSSCENE_SHOT || 'canvas') === 'canvas'
+    && await page.evaluate(() => document.querySelectorAll('canvas').length === 1 && !!document.getElementById('c') && document.getElementById('c').width === 1920 && document.getElementById('c').height === 1080);
   const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', alpha ? 'png' : 'mjpeg', '-i', '-',
     ...enc], { stdio: ['pipe', 'inherit', 'inherit'] });
+  let ffCode = null; const ffDone = new Promise(r => ff.on('close', c => { ffCode = c; r(); }));
+  ff.stdin.on('error', () => {});  // ffmpeg died (e.g. no free NVENC session): handled below
   const n = Math.ceil(DUR * FPS);
-  for (let i = 0; i < n; i++) {
-    await page.evaluate(t => window.renderAt(t), i / FPS);
-    const jpg = alpha ? await page.screenshot({ type: 'png', omitBackground: true }) : await page.screenshot({ type: 'jpeg', quality: 93 });
-    if (!ff.stdin.write(jpg)) await new Promise(r => ff.stdin.once('drain', r));
+  for (let i = 0; i < n && ffCode === null; i++) {
+    let t0 = now(), jpg;
+    if (CANVAS) {  // draw + read the frame straight off the scene canvas (one canvas, 1920x1080), over the page background
+      jpg = Buffer.from((await page.evaluate(t => {
+        window.renderAt(t);
+        const c = document.getElementById('c'), o = window.__oc || (window.__oc = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 }));
+        const x = o.getContext('2d'); x.fillStyle = getComputedStyle(document.body).backgroundColor; x.fillRect(0, 0, 1920, 1080); x.drawImage(c, 0, 0);
+        return o.toDataURL('image/jpeg', 0.93).slice(23);
+      }, i / FPS)), 'base64');
+    } else await page.evaluate(t => window.renderAt(t), i / FPS);
+    let t1 = now();
+    if (!CANVAS) jpg = alpha ? await page.screenshot({ type: 'png', omitBackground: true }) : await page.screenshot({ type: 'jpeg', quality: 93 });
+    let t2 = now();
+    if (!ff.stdin.write(jpg)) await Promise.race([new Promise(r => ff.stdin.once('drain', r)), ffDone]);
+    tm.draw += t1 - t0; tm.shot += t2 - t1; tm.pipe += now() - t2;
   }
-  ff.stdin.end(); await new Promise(r => ff.on('close', r));
+  ff.stdin.end(); const te = now(); await ffDone;
+  if (PROF) console.log(`prof frames=${n} canvas=${CANVAS} enc=${alpha ? 'png' : NV ? 'nvenc' : 'x264'} draw=${(tm.draw / 1000).toFixed(1)}s shot=${(tm.shot / 1000).toFixed(1)}s pipe=${(tm.pipe / 1000).toFixed(1)}s tail=${((now() - te) / 1000).toFixed(1)}s`);
+  if (ffCode !== 0 && NV && !alpha) {  // NVENC refused (all encoder sessions busy, driver): draw the scene again with x264
+    console.error(`jsscene: NVENC failed (ffmpeg ${ffCode}), again with x264`);
+    await browser.close(); server.close();
+    const r = spawnSync(process.execPath, process.argv.slice(1), { stdio: 'inherit', env: { ...process.env, JSSCENE_ENC: 'x264' } });
+    process.exit(r.status ?? 1);
+  }
+  if (ffCode !== 0) { console.error(`jsscene: ffmpeg exited ${ffCode}`); err = err || new Error('ffmpeg'); }
 }
 await browser.close(); server.close();
 if (err) process.exit(1);

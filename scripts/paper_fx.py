@@ -142,7 +142,7 @@ def write_stubs(d, sj, spans, timing, fps, kit=''):
     return out
 
 
-def render_stubs(d, stubs, fps, force=False, log=print, workers=3):
+def render_stubs(d, stubs, fps, force=False, log=print, workers=6):  # 6 at a time: bench 2026-12-06 (jsscene.mjs)
     """Render the stubs that changed. Returns (ids rendered, rendered seconds, wall seconds)."""
     hp = d / 'paper' / 'hashes.json'; old = json.loads(hp.read_text(encoding='utf-8')) if hp.exists() else {}
     todo = [s for s in stubs if force or old.get(s['id']) != s['hash'] or not s['out'].exists()]
