@@ -39,6 +39,16 @@ def test_etag_guards_writes(tmp_path, monkeypatch):
     assert p.etag() == tag2 and len(p.history()) == 1
 
 
+def test_resolve_media_in_relocated_project(tmp_path, monkeypatch):
+    proj = make(tmp_path / 'workspace', monkeypatch)
+    proj.d = proj.d.rename(tmp_path / 'relocated')
+    assert C.resolve_media(proj, 'media/frame.png') == proj.d / 'media/frame.png'
+    asset = C.ROOT / 'assets/sound.wav'
+    assert C.resolve_media(proj, str(asset)) == asset
+    with pytest.raises(PermissionError):
+        C.resolve_media(proj, '../outside.png')
+
+
 def test_move_reanchors_to_nearest_word(tmp_path, monkeypatch):
     p = make(tmp_path, monkeypatch); tl, _ = p.read()
     C.apply_ops(tl, [{'op': 'move', 'id': 'X1', 'start': 3.1}], p.anchors())

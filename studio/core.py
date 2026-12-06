@@ -676,9 +676,9 @@ def keyframes(proj):
 
 
 def resolve_media(proj, rel):
-    """Project-relative src -> absolute path, only inside the workspace."""
+    """Resolve media in the workspace or in the active project's relocated directory."""
     p = (proj.d / rel).resolve()
-    if ROOT.resolve() not in p.parents:
+    if ROOT.resolve() not in p.parents and proj.d.resolve() not in p.parents:
         raise PermissionError(rel)
     return p
 
