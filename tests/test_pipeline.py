@@ -117,3 +117,32 @@ def test_thumbnail_hero_is_a_named_main_character():
     assert thumbcheck.hero({'hero': {**base, 'name': 'Col. Paul Tibbets'}}, 'f', [], texts) == []
     reg = [{'film': 'old', 'person': 'x', 'keys': ['y'], 'name': 'Paul W. Tibbets'}]
     assert 'same person' in thumbcheck.hero({'hero': {**base, 'name': 'Col. Paul Tibbets'}}, 'f', reg, texts)[0]
+
+
+def test_script_repeats_of_earlier_films(tmp_path, monkeypatch):
+    """User 2026-12-07: "youtube gắt vụ trùng lặp giữa các phim" (films 1-3 retold the 509th, Tinian and Little Boy)."""
+    import json, scriptrepeat as R
+    monkeypatch.setattr(R, 'ROOT', tmp_path)
+    old = tmp_path / 'evidence' / '1. Old film' / 'project'; old.mkdir(parents=True)
+    said = 'Jeppson climbed back into the bomb bay and swapped the three green safing plugs for the red arming plugs before dawn.'
+    opening = 'The single most destructive air mission in history was flown by one of the most defenseless bombers of the war.'
+    old.joinpath('script.txt').write_text(f'{opening} The weather was clear and the crew was tired. {said} The end came fast and the city burned.', encoding='utf-8')
+    d = tmp_path / 'projects' / 'new'; (d / 'qa').mkdir(parents=True)
+    fresh = ['The crew woke at midnight and walked to the briefing hut under a sky full of stars.',
+             'Nobody in the room knew the name of the city that would be chosen by the weather planes.',
+             'The colonel told them only that the weapon was unlike anything ever dropped before that night.']
+    sents = [{'id': 'S001', 'text': fresh[0]}, {'id': 'S002', 'text': fresh[1]}, {'id': 'S003', 'text': fresh[2]},
+             {'id': 'S004', 'text': said}] + [{'id': f'S{i:03d}', 'text': f'Sentence number {i} tells something new about the mission and its crew.'} for i in range(5, 40)]
+    (d / 'sentences.json').write_text(json.dumps(sents), encoding='utf-8')
+    ids = lambda f: {x[1] for x in f}
+    f = R.check(d, write=True, semantic=False)
+    assert 'film-repeat-script' in ids(f) and 'S004' in (d / 'qa' / 'repeat-script.md').read_text(encoding='utf-8')
+    (d / 'qa' / 'repeat-seen.txt').write_text('S004 | khác: a fact every film states, said in other words here\n', encoding='utf-8')
+    assert R.check(d, semantic=False) == []
+    sents[0]['text'] = opening  # an opening like an earlier film's cannot be cleared
+    (d / 'sentences.json').write_text(json.dumps(sents), encoding='utf-8')
+    (d / 'qa' / 'repeat-seen.txt').write_text('S001 | khác: x\nS004 | khác: x\n', encoding='utf-8')
+    assert 'film-repeat-open:S001' in ids(R.check(d, semantic=False))
+    old.joinpath('script.txt').write_text(' '.join(s['text'] for s in sents), encoding='utf-8')  # a copy of this film is skipped
+    (d / 'script.txt').write_text(' '.join(s['text'] for s in sents), encoding='utf-8')
+    assert R.check(d, semantic=False) == []

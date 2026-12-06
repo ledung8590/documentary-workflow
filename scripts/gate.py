@@ -560,6 +560,9 @@ def gate(job, stage, video=None, quiet=False):
         if stage in ('plan', 'studio'):
             finds += voice_unchecked(d)
         if stage in ('plan', 'studio') and arch:
+            say('  scriptrepeat ...')
+            import scriptrepeat   # user 2026-12-07: "youtube gắt vụ trùng lặp giữa các phim"; films 1-3 retold the same mission
+            finds += scriptrepeat.check(d)
             finds += template_drift(d)
             finds += scene_labels(d)
             if (d / 'plan.py').exists():
