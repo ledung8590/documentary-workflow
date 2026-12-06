@@ -33,6 +33,12 @@ board/doll API: comments above `board(` and `doll(` in P/scenes/src/_kit.js.
   `usaf` (USAF officer, hat 'peaked'), `us` (Army, 'm1'/'peaked'), `navy`, `sov` ('peaked' officer, 'pilotka', 'ushanka'),
   `lab` (engineer in white coat), `work`, `astro` (US pressure suit) and `cosmo` (Soviet suit) with hat 'space'. Each doll
   scene file starts with `// no-real-media: <what was searched>`. Opposing sides must read apart (red star / СССР vs US flag).
+  Faces: only `calm grim shock dead shout smile angry determined tense fear worry sad talk` (any other name draws calm).
+  Pick each doll's face from the emotion of its sentence in P/sentences.json (`FACE_FOR` in scripts/dollcheck.py: somber →
+  sad/grim/worry, dramatic → shock/fear/shout/angry, tense → tense/worry/grim…), change it on the word when the news changes,
+  and vary faces between dolls; `plan.py check` prints `!!` for a face that repeats or does not fit the voice.
+  Poses: give dolls the act the sentence names, `arm: 'point'|'salute'|'head'|'binoculars'|'phone'|'raise'|'wave'`,
+  `look: 'left'|'right'|'up'|'down'` (sheet templates/archival/scenes/doll_faces.jpg); at least a quarter of doll scenes.
 - Real media only where it proves something: the real rocket, person, place, document. Standalone photos fill the frame;
   `pick:TAG#K+exhibit` mounts one on paper (documents, small portraits). Never 4+ standalone photos in a row.
 - Flat maps for every place, route, range (Natural Earth look, labels in English, book case). Credit is automatic.

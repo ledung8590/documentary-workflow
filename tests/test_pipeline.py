@@ -66,3 +66,54 @@ def test_thumbnail_hero_is_a_person_and_new():
     assert not thumbcheck.hero({'hero': {'person': 'a B-29 crew', 'keys': ['b-29']}}, 'f1', reg)  # the film's own entry is not a repeat
     old = [{'film': f'o{i}', 'keys': ['k']} for i in range(4)]
     assert not thumbcheck.hero({'hero': {'person': 'gunner', 'keys': ['b-29']}}, 'f9', reg[:1] + old)  # older than the last 4
+    # other words, same picture: a pilot after a bombardier and a tail-gunner airman (films 1-3, 2026-12-06)
+    flyers = [{'film': 'b1', 'person': "US bombardier in the B-29's glass nose", 'keys': ['bombardier']},
+              {'film': 'b2', 'person': "US airman in the bomber's tail", 'keys': ['airman', 'tail gunner']}]
+    assert thumbcheck.hero({'hero': {'person': 'B-29 pilot gripping the control yoke', 'keys': ['pilot', 'banking turn']}}, 'b3', flyers)
+    assert not thumbcheck.hero({'hero': {'person': 'ordnance man straining to winch Little Boy into the loading pit',
+                                         'keys': ['ordnance crew', 'loading pit']}}, 'b3', flyers)
+
+
+def test_doll_faces_exist_vary_and_follow_the_voice(tmp_path, capsys):
+    """Film 3 Enola Gay (2026-12-07): 49 dolls named faces the kit did not have ('neutral', 'stern', 'serious') and all drew
+    calm; the user: "búp bê mặt biểu cảm gần như y nhau ... nên đa dạng chuẩn theo voice"."""
+    import json, dollcheck
+    src = tmp_path / 'scenes' / 'src'; src.mkdir(parents=True); (tmp_path / 'voice').mkdir()
+    def scene(name, face, pose=''):
+        (src / f'{name}.js').write_text(f"// no-real-media: none\nK.doll(c, L, 0, 0, 200, T, {{ face: '{face}'{pose} }});\n", encoding='utf-8')
+    sents, timing, shots = [], {}, []
+    for i in range(10):
+        sid = f'S{i:03d}'
+        sents.append({'id': sid, 'emotion': 'somber' if i == 0 else 'neutral'})
+        timing[sid] = {'start': i * 10.0, 'end': i * 10.0 + 9}
+        shots.append({'t0': i * 10.0, 't1': i * 10.0 + 10, 'src': f'scene:d{i}'})
+    (tmp_path / 'sentences.json').write_text(json.dumps(sents), encoding='utf-8')
+    (tmp_path / 'voice' / 'timing.json').write_text(json.dumps({'sentences': timing}), encoding='utf-8')
+    for i in range(10):
+        scene(f'd{i}', 'stern' if i < 2 else 'grim')
+    assert dollcheck.face_check(tmp_path, shots) == 4  # unknown name, one face everywhere, no arm or look, somber on a calm face
+    out = capsys.readouterr().out
+    assert '"stern" does not exist' in out and 'doll faces repeat' in out and 'doll poses' in out and 'S000 somber' in out
+    for i, f in enumerate(['sad', 'grim', 'fear', 'worry', 'angry', 'determined', 'tense', 'talk', 'shock', 'smile']):
+        scene(f'd{i}', f)
+    assert dollcheck.face_check(tmp_path, shots) == 1  # faces fixed, still no poses
+    for i, f in enumerate(['sad', 'grim', 'fear', 'worry', 'angry', 'determined', 'tense', 'talk', 'shock', 'smile']):
+        scene(f'd{i}', f, ", arm: 'point'" if i % 3 == 0 else '')
+    assert dollcheck.face_check(tmp_path, shots) == 0
+
+
+def test_thumbnail_hero_is_a_named_main_character():
+    """User 2026-12-07: "thum ... quanh quẩn chỉ lính, trong khi kịch bản thiếu gì nhân vật chính, nên chọn nhân vật nổi nhất
+    ví dụ tướng hitler gì đó, toàn lính vô danh ko ổn"."""
+    import thumbcheck
+    script = ('Col. Paul Tibbets flew. ' + 'Tibbets said no. ' * 9 + 'Capt. William Parsons armed it. Parsons waited. '
+              'Sgt. Joe Stiborik watched the radar. Hitler was dead by then.')
+    texts = (script, '**Col. Paul Warfield Tibbets Jr.** pilot\n- Field Marshal Shunroku Hata')
+    assert thumbcheck.people(*texts)['Tibbets'] == 10 and 'Hata' not in thumbcheck.people(*texts)  # not in the script itself
+    base = {'person': 'he stares down the runway', 'keys': ['commander']}
+    assert 'no "name"' in thumbcheck.hero({'hero': base}, 'f', [], texts)[0]                          # unknown soldier
+    assert 'side character' in thumbcheck.hero({'hero': {**base, 'name': 'Sgt. Joe Stiborik'}}, 'f', [], texts)[0]
+    assert 'not named' in thumbcheck.hero({'hero': {**base, 'name': 'Gen. Curtis LeMay'}}, 'f', [], texts)[0]
+    assert thumbcheck.hero({'hero': {**base, 'name': 'Col. Paul Tibbets'}}, 'f', [], texts) == []
+    reg = [{'film': 'old', 'person': 'x', 'keys': ['y'], 'name': 'Paul W. Tibbets'}]
+    assert 'same person' in thumbcheck.hero({'hero': {**base, 'name': 'Col. Paul Tibbets'}}, 'f', reg, texts)[0]

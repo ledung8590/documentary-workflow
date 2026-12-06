@@ -169,7 +169,10 @@ const K = {
   // One egg: face in the upper part, coat below (like the reference Short). (x, y) = feet centre; h = height without hat.
   // o.side: 'pru' (Prussian dark blue, red facings), 'fra' (French blue, white facings, white cross-belts), 'brit' (red coat), 'civ' (Landwehr brown), 'rus'
   // o.hat: 'bicorne' | 'shako' | 'bearskin' | 'cap' (Prussian/Landwehr Schirmmütze) | 'hussar' (busby) | 'none'
-  // o.face: 'calm' | 'grim' | 'shock' | 'dead' | 'shout' | 'smile'; o.hair: 'grey' | 'white' | 'dark' | 'bald'
+  // o.face: 'calm' | 'grim' | 'shock' | 'dead' | 'shout' | 'smile' | 'angry' | 'determined' | 'tense' | 'fear' | 'worry' | 'sad' | 'talk'
+  //   (no other names: dollcheck.py rejects them; pick from the sentence's emotion, see FACE_FOR in scripts/dollcheck.py);
+  //   o.look 'left'|'right'|'up'|'down' (eyes; they also blink, o.blink false stops it); o.sweat / o.tears (auto with tense+fear / sad);
+  //   o.arm 'point'|'salute'|'head'|'binoculars'|'phone'|'raise'|'wave' (sheet: templates/archival/scenes/doll_faces.jpg); o.hair: 'grey' | 'white' | 'dark' | 'bald'
   // o.musket, o.sabre (o.raise), o.epaulettes (officer), o.moustache, o.bob (idle-bounce phase), o.tilt (radians, e.g. falling)
   // Vietnam 1860s: side 'dnam' (Nguyễn soldier, hat 'nondau'), 'quan' (mandarin, hat 'canhchuon'), 'dan' (commoner, hat 'khan'); 'mar' = French marine (hat 'kepi', o.cover);
   // o.beard (long grey scholar's beard), o.spear (giáo)
@@ -537,13 +540,32 @@ const K = {
     }
     if (o.moustache) { c.fillStyle = hair || '#3e2c1f'; c.beginPath(); c.ellipse(-18, -246, 22, 7, 0.25, 0, 7); c.ellipse(18, -246, 22, 7, -0.25, 0, 7); c.fill(); }
     // face: dot eyes and one stroke
+    // Faces (K.FACES; dollcheck.py rejects any other name and wants them to follow the narration's emotion, user 2026-12-07 after
+    // film 3 drew 49 dolls with 'neutral'/'stern'/'serious'/'talk', names the kit did not have, so all came out with the calm line).
     c.fillStyle = '#16120f'; c.strokeStyle = '#16120f'; c.lineWidth = 5; const f = o.face || 'calm';
+    const big = f === 'fear' || f === 'shock' ? 1.35 : 1, sq = f === 'angry' || f === 'determined' || f === 'tense' ? 0.7 : 1;
     if (f === 'dead') { [[-30, -290], [30, -290]].forEach(([ex, ey]) => { c.beginPath(); c.moveTo(ex - 11, ey - 11); c.lineTo(ex + 11, ey + 11); c.moveTo(ex + 11, ey - 11); c.lineTo(ex - 11, ey + 11); c.stroke(); }); }
-    else { c.beginPath(); c.ellipse(-30, -290, 8, 11, 0, 0, 7); c.ellipse(30, -290, 8, 11, 0, 0, 7); c.fill(); }
-    if (f === 'grim') { c.beginPath(); c.moveTo(-50, -318); c.lineTo(-16, -308); c.moveTo(50, -318); c.lineTo(16, -308); c.moveTo(-16, -258); c.lineTo(16, -258); c.stroke(); }
-    else if (f === 'shock') { c.fillStyle = '#5a1a14'; c.beginPath(); c.ellipse(0, -246, 17, 26, 0, 0, 7); c.fill(); }
-    else if (f === 'shout') { c.fillStyle = '#5a1a14'; c.beginPath(); c.ellipse(0, -250, 22, 15, 0, 0, 7); c.fill(); }
+    else {  // o.look 'left' | 'right' | 'up' | 'down' moves the eyes; they blink every few seconds (o.blink false: never)
+      const lk = { left: [-16, 0], right: [16, 0], up: [0, -14], down: [0, 12] }[o.look] || [0, 0];
+      const shut = o.blink !== false && f !== 'shock' && (((t || 0) * 0.27 + (o.bob || 0) * 0.37) % 1 + 1) % 1 < 0.035;
+      c.beginPath();
+      if (shut) { [-30, 30].forEach(ex => { c.moveTo(ex - 10, -288 + lk[1]); c.lineTo(ex + 10, -288 + lk[1]); }); c.stroke(); }
+      else { c.ellipse(-30 + lk[0], -290 + lk[1], 8 * big, 11 * big * sq, 0, 0, 7); c.ellipse(30 + lk[0], -290 + lk[1], 8 * big, 11 * big * sq, 0, 0, 7); c.fill(); }
+    }
+    const brows = (ix, iy, ox, oy) => { c.beginPath(); c.moveTo(-ox, oy); c.lineTo(-ix, iy); c.moveTo(ox, oy); c.lineTo(ix, iy); c.stroke(); };
+    const frown = () => { c.beginPath(); c.arc(0, -240, 18, Math.PI + 0.45, 2 * Math.PI - 0.45); c.stroke(); };
+    const hole = (w, hh, y0 = -250) => { c.fillStyle = '#5a1a14'; c.beginPath(); c.ellipse(0, y0, w, hh, 0, 0, 7); c.fill(); c.fillStyle = '#16120f'; };
+    if (f === 'grim') { brows(16, -308, 50, -318); c.beginPath(); c.moveTo(-16, -258); c.lineTo(16, -258); c.stroke(); }
+    else if (f === 'shock') { hole(17, 26, -246); }
+    else if (f === 'shout') { brows(14, -306, 52, -322); hole(22, 15); }
     else if (f === 'smile') { c.beginPath(); c.arc(0, -266, 16, 0.25, Math.PI - 0.25); c.stroke(); }
+    else if (f === 'angry') { c.lineWidth = 7; brows(12, -302, 52, -326); c.lineWidth = 5; frown(); }  // steep V brows, mouth down
+    else if (f === 'determined') { c.lineWidth = 7; brows(14, -308, 50, -312); c.lineWidth = 5; c.beginPath(); c.moveTo(-20, -256); c.lineTo(20, -256); c.moveTo(-20, -256); c.lineTo(-25, -250); c.moveTo(20, -256); c.lineTo(25, -250); c.stroke(); }  // low flat brows, set jaw
+    else if (f === 'tense') { brows(16, -306, 50, -316); c.fillStyle = '#ece6d8'; c.fillRect(-20, -266, 40, 15); c.strokeRect(-20, -266, 40, 15); c.beginPath(); c.moveTo(-20, -258.5); c.lineTo(20, -258.5); c.stroke(); c.fillStyle = '#16120f'; }  // clenched teeth
+    else if (f === 'fear') { brows(14, -332, 48, -318); hole(11, 15, -250); }  // brows up in the middle, eyes wide, small open mouth
+    else if (f === 'worry') { brows(14, -326, 48, -314); c.beginPath(); c.moveTo(-18, -256); c.quadraticCurveTo(-9, -263, 0, -256); c.quadraticCurveTo(9, -249, 18, -256); c.stroke(); }  // wavy mouth
+    else if (f === 'sad') { brows(14, -326, 48, -312); frown(); }
+    else if (f === 'talk') { const m = 4 + 9 * Math.abs(Math.sin((t || 0) * 11 + (o.bob || 0))); hole(13, m, -254); }  // mouth opens and closes while speaking
     else if (f !== 'dead') { c.beginPath(); c.moveTo(-11, -258); c.lineTo(11, -258); c.stroke(); }
     if (o.eyepatch) { const ex = o.eyepatch === 'right' ? -30 : 30; c.strokeStyle = '#16120f'; c.lineWidth = 5; c.beginPath(); c.moveTo(-88, -322); c.lineTo(ex, -296); c.lineTo(96, -306); c.stroke(); c.fillStyle = '#16120f'; c.beginPath(); c.ellipse(ex, -290, 22, 20, 0, 0, 7); c.fill(); }  // black eye patch, the doll's left eye by default (viewer's right): Stauffenberg
     if (o.glasses) {
@@ -812,6 +834,34 @@ const K = {
     if (o.spear) { c.save(); c.translate(120, -40); c.fillStyle = '#6b4a2e'; c.fillRect(-6, -420, 12, 450); c.fillStyle = '#c9ccd0'; c.beginPath(); c.moveTo(-14, -420); c.lineTo(0, -500); c.lineTo(14, -420); c.closePath(); c.fill(); c.fillStyle = '#c0282d'; c.fillRect(-12, -420, 24, 16); c.restore(); }
     if (o.musket) { c.save(); c.translate(120, -40); c.rotate(-0.18); c.fillStyle = '#6b4a2e'; c.fillRect(-8, -230, 16, 260); c.fillStyle = '#9a978f'; c.fillRect(-4, -330, 8, 110); if (o.bayonet !== false) { c.fillStyle = '#d4d8dc'; c.fillRect(-3, -400, 6, 72); } c.restore(); }
     if (o.sabre) { c.save(); c.translate(115, -110); c.rotate(o.raise ? -2.2 : -0.35); c.fillStyle = '#d4d8dc'; c.fillRect(0, -4, 200, 8); c.fillStyle = '#e0bd5a'; c.fillRect(-16, -11, 20, 22); c.restore(); }
+    // Sweat (o.sweat; on by default with 'tense' and 'fear') and tears (o.tears; on by default with 'sad'), sliding down.
+    const drop = (dx, dy, s, col) => { c.fillStyle = col; c.strokeStyle = 'rgba(40,60,80,0.55)'; c.lineWidth = 2; c.beginPath(); c.moveTo(dx, dy - 14 * s); c.quadraticCurveTo(dx + 9 * s, dy, dx, dy + 6 * s); c.quadraticCurveTo(dx - 9 * s, dy, dx, dy - 14 * s); c.fill(); c.stroke(); };
+    const fall = k => (((t || 0) * 0.6 + k) % 1 + 1) % 1;
+    if (o.sweat ?? ['tense', 'fear'].includes(o.face)) { drop(92, -340 + fall(0) * 50, 1.2, 'rgba(225,240,250,0.9)'); drop(-96, -318 + fall(0.5) * 44, 0.9, 'rgba(225,240,250,0.9)'); }
+    if (o.tears ?? o.face === 'sad') { drop(-34, -268 + fall(0.2) * 34, 0.8, 'rgba(170,205,235,0.95)'); drop(34, -268 + fall(0.7) * 34, 0.8, 'rgba(170,205,235,0.95)'); }
+    // Arms (o.arm): 'point' | 'salute' | 'head' (both hands on the head) | 'binoculars' | 'phone' | 'raise' (fist up) | 'wave'.
+    // The egg has no arms otherwise; a sleeve in the coat colour with a hand, drawn over the body. o.dir mirrors it.
+    if (o.arm) {
+      const sleeve = (pts, hand) => {
+        c.lineCap = 'round'; c.lineJoin = 'round';
+        const path = () => { c.beginPath(); c.moveTo(pts[0][0], pts[0][1]); pts.slice(1).forEach(([px, py]) => c.lineTo(px, py)); };
+        path(); c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 40; c.stroke();
+        path(); c.strokeStyle = typeof C[0] === 'string' ? C[0] : '#5f6a4e'; c.lineWidth = 32; c.stroke();
+        const [hx, hy] = hand || pts[pts.length - 1];
+        c.fillStyle = o.skin || '#f2d9c2'; c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 3; c.beginPath(); c.arc(hx, hy, 20, 0, 7); c.fill(); c.stroke();
+      };
+      const a = o.arm, wv = Math.sin((t || 0) * 7) * 22;
+      if (a === 'point') { sleeve([[96, -170], [170, -200], [250, -232]]); c.fillStyle = o.skin || '#f2d9c2'; c.beginPath(); c.ellipse(276, -240, 16, 7, -0.38, 0, 7); c.fill(); c.stroke(); }
+      else if (a === 'salute') { sleeve([[96, -170], [150, -250], [72, -322]]); }
+      else if (a === 'head') { sleeve([[-100, -170], [-160, -270], [-112, -350]]); sleeve([[100, -170], [160, -270], [112, -350]]); }
+      else if (a === 'binoculars') {
+        sleeve([[-100, -170], [-110, -240], [-44, -282]]); sleeve([[100, -170], [110, -240], [44, -282]]);
+        c.fillStyle = '#1a1a1a'; [-30, 30].forEach(bx => { c.beginPath(); c.roundRect(bx - 22, -320, 44, 52, 10); c.fill(); }); c.fillRect(-10, -306, 20, 18);
+      }
+      else if (a === 'phone') { sleeve([[100, -170], [160, -230], [112, -280]]); c.fillStyle = '#1a1a1a'; c.save(); c.translate(116, -286); c.rotate(-0.5); c.beginPath(); c.roundRect(-10, -48, 20, 96, 9); c.fill(); c.restore(); }
+      else if (a === 'raise') { sleeve([[100, -170], [150, -300], [160, -430]]); }
+      else if (a === 'wave') { sleeve([[100, -170], [160, -290], [175 + wv, -400]]); }
+    }
     c.restore();
   },
   gunboat(c, L, x, y, len, t, o = {}) {  // 1860s steam gunboat (canonnière), side view, bow to the right; funnel smoke drifts back. o.fire = time of a bow-gun shot

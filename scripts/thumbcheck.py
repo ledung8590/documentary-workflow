@@ -75,7 +75,7 @@ def colour(img):
 HEROES = ROOT / 'templates' / 'archival' / 'thumb_heroes.json'  # the main subject of each delivered archival thumbnail, oldest first
 
 
-def hero(spec, film, registry=None):
+def hero(spec, film, registry=None, texts=None):
     """The main subject is a military figure in strong action or expression, and it is not the hero of the last 4 films
     (user 2026-11-15 and 2026-12-01; film 2 Hiroshima, 2026-12-03, came with a B-29 again right after film 1's B-29: "chả khác
     thum phiên trước", "có rule thum có nhân vật biểu cảm quân đội mạnh mẽ"). thumbrepeat compares layouts, not subjects, so the
@@ -83,23 +83,91 @@ def hero(spec, film, registry=None):
     `keys` are the one to three words a viewer would use for the main subject; a key shared with one of the last 4 films is a repeat."""
     h = spec.get('hero')
     if not isinstance(h, dict) or not str(h.get('person', '')).strip() or not h.get('keys'):
-        return ['!! the spec has no "hero": {"person": who is shown and what they do, "keys": [main-subject words]}: an archival thumbnail '
-                'shows a military figure in strong action or expression (shouting, aiming, running, a face under strain) in front of the '
+        return ['!! the spec has no "hero": {"name": the main character of the script, "person": who is shown and what they do, "keys": [main-subject words]}: '
+                'an archival thumbnail shows a named main character (general, leader, commander) in strong action or expression (shouting, aiming, running, a face under strain) in front of the '
                 "film's most violent picture; an aircraft, ship or cloud alone is not a hero"]
     reg = registry if registry is not None else (json.loads(HEROES.read_text(encoding='utf-8')) if HEROES.exists() else [])
     mine = {str(k).strip().lower() for k in h['keys']}
-    out = []
+    my_fam = hero_families(h)
+    out = named_hero(h, film, texts)
     for e in [e for e in reg if e.get('film') != film][-4:]:
-        same = mine & {str(k).strip().lower() for k in e.get('keys', [])}
+        same = (mine & {str(k).strip().lower() for k in e.get('keys', [])}) | (my_fam & hero_families(e))
+        if h.get('name') and e.get('name') and surname(h['name']) == surname(e['name']):
+            same.add(f'same person: {e["name"]}')
         if same:
             out.append(f'!! the hero repeats "{e["film"]}" ({", ".join(sorted(same))}): the main subject differs from the last 4 films')
     return out
 
 
+# A named main character, not an unknown soldier (user 2026-12-07 after films 1-3: "thum cũng tù túng, quanh quẩn chỉ lính, trong
+# khi kịch bản thiếu gì nhân vật chính, nên chọn nhân vật nổi nhất ví dụ tướng hitler gì đó, toàn lính vô danh ko ổn").
+# The spec's hero gets "name": the person as the script names him; he must be one of the script's most-mentioned people.
+TITLE_RX = (r"\b(?:Gen\.|General|Col\.|Colonel|Maj\.|Major|Capt\.|Captain|Lt\.|Lieutenant|Sgt\.|Sergeant|Adm\.|Admiral|Marshal|"
+            r"President|Emperor|Chancellor|Dr\.|Physicist|Premier|Minister|Führer|Generaloberst|Generalfeldmarschall|Oberst|"
+            r"Hauptmann|Leutnant|Feldmarschall|Reichsführer|Kaiser|Tướng|Đại tướng|Thống chế|Tổng thống|PFC)")
+NAME_TOK = r"""(?:[A-ZÀ-Ỹ][\w.'-]*|"[^"\n]+")"""
+NAME_RX = re.compile(TITLE_RX + r"\s+(" + NAME_TOK + r"(?:\s+" + NAME_TOK + r")*)")
+NAME_STOP = {'Jr', 'Sr', 'Army', 'Air', 'Force', 'Forces', 'Group', 'Command', 'The', 'Staff', 'Gen', 'General', 'Corps', 'Division', 'Fleet'}
+PROMINENT = 0.5  # the hero is mentioned at least half as often as the script's most-mentioned person
+
+
+def surname(name):
+    toks = [t.strip('.,"') for t in str(name).split() if not t.startswith('"') and len(t.strip('.,')) > 2 and t.strip('.,') not in NAME_STOP]
+    return toks[-1] if toks else ''
+
+
+def people(script, facts=''):
+    """{surname: mentions in the script} for every titled person in the script and FACTS.md (Col. Paul Tibbets -> Tibbets)."""
+    out = {}
+    for m in NAME_RX.finditer(facts + '\n' + script):
+        s = surname(m.group(1))
+        if s and s[0].isupper():
+            out[s] = len(re.findall(r'(?<![\w-])' + re.escape(s) + r'(?![\w-])', script))
+    for s in re.findall(r'\b(Hitler|Stalin|Churchill|Roosevelt|Mussolini|Hirohito|Napoleon)\b', script):  # often named without a title
+        out[s] = len(re.findall(r'\b' + s + r'\b', script))
+    return {k: v for k, v in out.items() if v}
+
+
+def named_hero(h, film, texts=None):
+    if texts is None:
+        d = ROOT / 'projects' / film
+        texts = tuple((d / f).read_text(encoding='utf-8') if (d / f).exists() else '' for f in ('script.txt', 'FACTS.md'))
+    script, facts = texts
+    if not script.strip():
+        return []
+    ranked = sorted(people(script, facts).items(), key=lambda x: -x[1])
+    top = ', '.join(f'{k} {v}' for k, v in ranked[:6])
+    if not str(h.get('name', '')).strip():
+        return ['!! the hero has no "name": the thumbnail shows a named main character of the script (a general, a leader, the '
+                f'commander, the ace), never an unknown soldier; most-mentioned people: {top or "none found"}']
+    s = surname(h['name']); n = len(re.findall(r'(?<![\w-])' + re.escape(s) + r'(?![\w-])', script))
+    if not n:
+        return [f'!! the hero "{h["name"]}" is not named in the script; most-mentioned people: {top or "none found"}']
+    if ranked and n < PROMINENT * ranked[0][1]:
+        return [f'!! the hero "{h["name"]}" ({n} mentions) is a side character: pick one of the most-mentioned people ({top})']
+    return []
+
+
+# Different words, same picture (films 1-3, 2026-12-06: bombardier, tail-gunner airman, then a pilot, all a US flyer in a B-29
+# window; the keys never matched and the user said "2 phim trước đã phi công rùi, phim này y chang"). A family shared with one of
+# the last 4 films is a repeat as well, whatever the keys say.
+HERO_FAMILIES = {
+    'aircrew in the plane': r'\b(pilot|co-?pilot|bombardier|airman|airmen|aircrew|flight ?crew|tail gunner|waist gunner|navigator|'
+                            r'flight engineer|radio operator|weaponeer|flyer|aviator|cockpit|glass nose|flight cap|control yoke|'
+                            r'bombsight)\b',
+}
+
+
+def hero_families(h):
+    text = ' '.join([str(h.get('person', ''))] + [str(k) for k in h.get('keys', [])]).lower()
+    return {f'family: {name}' for name, rx in HERO_FAMILIES.items() if re.search(rx, text)}
+
+
 def record_hero(spec, film):
     """Called by the deliver gate once the thumbnail passes: the next films compare with this one."""
     reg = [e for e in (json.loads(HEROES.read_text(encoding='utf-8')) if HEROES.exists() else []) if e.get('film') != film]
-    reg.append({'film': film, 'person': spec['hero']['person'], 'keys': list(spec['hero']['keys'])})
+    reg.append({'film': film, 'person': spec['hero']['person'], 'keys': list(spec['hero']['keys']),
+                **({'name': spec['hero']['name']} if spec['hero'].get('name') else {})})
     HEROES.write_text(json.dumps(reg, ensure_ascii=False, indent=1) + chr(10), encoding='utf-8')
 
 
