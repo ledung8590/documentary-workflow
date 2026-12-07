@@ -128,11 +128,44 @@ def firing_sound(d, shots):
     return errs
 
 
+def dark_clips(d):
+    """Errors for archival video clips where >50% of sampled frames are near-black / empty."""
+    d = Path(d)
+    tl = json.loads((d / 'timeline.json').read_text(encoding='utf-8'))
+    vids = [c for t in tl['tracks'] if t.get('id') == 'video' for c in t.get('clips', [])
+            if (c.get('src') or '').startswith('media/') and (c.get('src') or '').endswith(('.mp4', '.mov'))
+            and not Path(c['src']).name.startswith(('scene-', 'map-'))]
+    errs, w, h = [], 64, 36
+    fsz = w * h * 3
+    for c in vids:
+        p = d / c['src']
+        dur = c['end'] - c['start']
+        if not p.exists() or dur <= 0.2:
+            continue
+        raw = subprocess.run(
+            ['ffmpeg', '-v', 'error', '-ss', f'{float(c.get("in") or 0):.3f}', '-i', str(p), '-vf', f'fps={5.0 / dur:.4f},scale={w}:{h}',
+             '-frames:v', '5', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'],
+            capture_output=True).stdout
+        n = len(raw) // fsz
+        if n == 0:
+            continue
+        dark = 0
+        for i in range(n):
+            fr = raw[i * fsz:(i + 1) * fsz]
+            bright = sum(1 for j in range(0, fsz, 3) if max(fr[j], fr[j + 1], fr[j + 2]) > 40)
+            mean_rgb = sum(fr) / fsz
+            if mean_rgb < 16 and bright < (w * h) * 0.01:
+                dark += 1
+        if dark > n / 2:
+            errs.append(f'!! dark/empty clip ({dark}/{n} frames near-black): {c.get("id")} at {c["start"]:.1f}s ({c["src"]})')
+    return errs
+
+
 def check(d, shots):
     """Checks 1-3, 5, 6, 8. Prints findings, returns the warning count (plan.py check adds it to its own)."""
     errs = typing_sound(d, shots) + firing_sound(d, shots)
     if (Path(d) / 'timeline.json').exists():
-        errs += overlay_fit(d) + subtitle_heads(d) + overlay_shown(d)
+        errs += overlay_fit(d) + subtitle_heads(d) + overlay_shown(d) + dark_clips(d)
     for e in errs:
         print(e)
     return len(errs)

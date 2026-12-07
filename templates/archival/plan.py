@@ -11,11 +11,11 @@ Anchor syntax: `S012` sentence start · `S012 "word phrase"` first word of that 
   (looks: photos fill the frame; `pick:TAG#K+exhibit` hangs one as a mounted print on the paper, e.g. a document or small portrait)
 overlays.txt: ANCHOR .. ANCHOR | type | {json props}      sound.txt: ANCHOR | sfx/type/el_01 | gain [| dur]   or   ANCHOR .. ANCHOR | music/mood/el_01 | gain   or   ANCHOR .. ANCHOR | dip | dB (music dips under a key line)
 """
-import json, re, sys, unicodedata
+import json, os, re, sys, unicodedata
 from pathlib import Path
 
-D = Path(__file__).resolve().parent
-ROOT = D.parents[1]
+D = Path(os.path.abspath(__file__)).parent
+ROOT = D.parents[1] if (D.parents[1] / 'scripts').exists() else Path(os.path.abspath('.'))
 sys.path[:0] = [str(ROOT / 'scripts'), str(ROOT / 'studio')]
 from common import read, write  # noqa: E402
 
