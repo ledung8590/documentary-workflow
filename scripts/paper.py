@@ -197,6 +197,83 @@ def own_made(sj, d):
                 who = g.parent.name if g.parent.parent.name == 'paper' and g.parent.parent.parent.name == 'published' else g.parent.parent.name
                 out.append(('!!', f'paper-own-copy:{who}', f'paper/film.js repeats {share:.0%} of the film.js of {who} '
                             f'(limit {COPY_MAX:.0%}): imagine and draw the places and people anew'))
+    if src:
+        out += cast_alike(d, cast, olds)
+    return out
+
+
+# A new name is not a new person (user 2026-12-07, gengiay film 2: "Nhớ có luật vẽ mới chống trùng mà, sao bà cụ y phim trước nhỉ,
+# y phim 1"). Every kit puppet has the same face, so a person is told apart by what shows at a glance: hairstyle, a hat or scarf,
+# how grey the hair is, the colour of the top, skin tone, the cut of the top, body and head size. Film 2's baCuDet (grey bun, mauve
+# cardigan, default skin and build) matched film 1's grey-bun women. Each cue that differs scores its weight; below LOOK_MIN the
+# two read as the same person.
+LOOK_W = {'hairStyle': 1.0, 'hat': 1.5, 'grey': 1.0, 'topHue': 1.0, 'skin': 0.5, 'top': 0.5, 'build': 0.5, 'head': 0.5, 'apron': 0.5}
+LOOK_MIN = 2.0
+
+
+def _rgb(h):
+    try:
+        n = int(str(h)[1:7], 16); return (n >> 16, (n >> 8) & 255, n & 255)
+    except (ValueError, TypeError):
+        return None
+
+
+def look_cues(p):
+    """The at-a-glance cues of one person (a castlook.mjs look)."""
+    import colorsys
+    c = _rgb(p.get('topColor')); s = _rgb(p.get('skin'))
+    if c:
+        h, l, sat = colorsys.rgb_to_hls(*(v / 255 for v in c))
+        hue = 'neutral' + ('-dark' if l < 0.35 else '-light' if l > 0.7 else '') if sat < 0.18 else f'{int(h * 12) % 12}-{"d" if l < 0.4 else "l"}'
+    else:
+        hue = None
+    g = float(p.get('grey') or 0)
+    sk = None if not s else ('light' if sum(s) / 3 > 175 else 'medium' if sum(s) / 3 > 140 else 'dark')
+    b = float(p.get('build') or 1); hs = float(p.get('headScale') or 1.2)
+    return {'hairStyle': p.get('hairStyle'), 'hat': p.get('hat') or 'none', 'grey': 'dark' if g < 0.3 else 'salt' if g < 0.7 else 'white',
+            'topHue': hue, 'skin': sk, 'top': p.get('top'), 'build': 'slim' if b < 0.94 else 'big' if b > 1.06 else 'mid',
+            'head': 'small' if hs < 1.12 else 'big' if hs > 1.26 else 'mid', 'apron': bool(p.get('apron'))}
+
+
+def film_people(js):
+    """{name: look} of a film.js, through scripts/castlook.mjs (node); {} when node is missing or the file does not run."""
+    import subprocess
+    try:
+        r = subprocess.run(['node', str(ROOT / 'scripts' / 'castlook.mjs'), str(js)], capture_output=True, text=True, encoding='utf-8', timeout=60)
+        return {k: v for k, v in json.loads(r.stdout or '{}').items() if v}
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        return {}
+
+
+def look_gap(a, b):
+    ca, cb = look_cues(a), look_cues(b)
+    gap = sum(w for k, w in LOOK_W.items() if ca[k] != cb[k])
+    if {ca['grey'], cb['grey']} == {'dark', 'white'}:   # black hair against white hair reads as another person on its own
+        gap += 1.0
+    return gap, [k for k in LOOK_W if ca[k] == cb[k]]
+
+
+def cast_alike(d, cast, olds):
+    mine = film_people(d / 'paper' / 'film.js')
+    used = {(v or {}).get('preset') for v in cast.values()} & set(mine)
+    out = []
+    for g in olds:
+        if g.parent.parent.resolve() == d.resolve() or g.parent.resolve() == d.resolve():
+            continue
+        who = g.parent.name if g.parent.parent.name == 'paper' and g.parent.parent.parent.name == 'published' else g.parent.parent.name
+        theirs = film_people(g)
+        for n in sorted(used):
+            if mine[n].get('shadow'):
+                continue
+            for m, q in theirs.items():
+                if q.get('gender') != mine[n].get('gender') or q.get('shadow'):
+                    continue
+                gap, same = look_gap(mine[n], q)
+                if gap < LOOK_MIN:
+                    out.append(('!!', f'paper-own-look:{n}', f'{n} looks like {m} of {who} (same {", ".join(same)}): a new name is not a new '
+                                'person; change at least two of hairstyle, hat/scarf, how grey the hair is, the colour of the top, and set skin, '
+                                'hair colour, build and headScale yourself instead of the kit defaults'))
+                    break
     return out
 
 

@@ -165,3 +165,21 @@ def test_script_repeats_of_earlier_films(tmp_path, monkeypatch):
     old.joinpath('script.txt').write_text(' '.join(s['text'] for s in sents), encoding='utf-8')  # a copy of this film is skipped
     (d / 'script.txt').write_text(' '.join(s['text'] for s in sents), encoding='utf-8')
     assert R.check(d, semantic=False) == []
+
+
+def test_paper_people_do_not_look_like_an_earlier_films(tmp_path):
+    """User 2026-12-07, gengiay film 2: "Nhớ có luật vẽ mới chống trùng mà, sao bà cụ y phim trước nhỉ, y phim 1" (a new name,
+    the same grey bun, mauve top and kit-default skin and build)."""
+    import paper
+    old = tmp_path / 'published' / 'paper' / 'f1'; old.mkdir(parents=True)
+    (old / 'film.js').write_text("(() => { P.filmPerson('baGia', age => ({ gender: 'f', grey: 0.8, hairStyle: 'bun', top: 'cardigan', "
+                                 "topColor: '#806070' })); P.filmPerson('ongTre', () => ({ gender: 'm', grey: 0 })); })();\n", encoding='utf-8')
+    new = tmp_path / 'projects' / 'f2'; (new / 'paper').mkdir(parents=True)
+    def film(js):
+        (new / 'paper' / 'film.js').write_text('(() => { ' + js + ' })();\n', encoding='utf-8')
+        return [f[1] for f in paper.cast_alike(new, {'A': {'preset': 'baMoi'}, 'B': {'preset': 'ongMoi'}}, [old / 'film.js'])]
+    same = film("P.filmPerson('baMoi', age => ({ gender: 'f', grey: 0.85, hairStyle: 'bun', top: 'cardigan', topColor: '#7B5E6F' }));"
+                "P.filmPerson('ongMoi', () => ({ gender: 'm', grey: 0.9, wrinkles: 0.8 }));")
+    assert same == ['paper-own-look:baMoi']   # the grey-haired old man is not the young man of film 1
+    assert film("P.filmPerson('baMoi', age => ({ gender: 'f', grey: 0.5, hairStyle: 'bob', hat: 'scarf', top: 'blouse', topColor: '#3F639B',"
+                " skin: '#B98564', build: 0.9, headScale: 1.1 })); P.filmPerson('ongMoi', () => ({ gender: 'm', grey: 0.9 }));") == []
