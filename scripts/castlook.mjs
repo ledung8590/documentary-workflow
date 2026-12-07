@@ -20,7 +20,7 @@ function person(o = {}) {   // keep in step with scenes/paper/puppet.js person()
   const g = o.gender || 'f';
   return Object.assign({
     gender: g, skin: PAL.skin, hair: '#30272F', grey: 0, stoop: 0, wrinkles: 0, hairStyle: g === 'm' ? 'short' : 'bun',
-    hat: null, hatColor: '#E3C685', top: g === 'm' ? 'shirt' : 'blouse', topColor: PAL.moss, innerColor: PAL.cream, sleeve: 'long',
+    hat: null, hatColor: o.hat === 'scarf' ? '#8A5A48' : '#E3C685', top: g === 'm' ? 'shirt' : 'blouse', topColor: PAL.moss, innerColor: PAL.cream, sleeve: 'long',
     bottomColor: '#3B3542', wide: g === 'f' ? 0.5 : 0.15, apron: null, badge: false, shoe: '#5B4236', build: 1, headScale: 1.2, shadow: false,
   }, o);
 }

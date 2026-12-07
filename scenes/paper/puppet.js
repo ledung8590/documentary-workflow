@@ -14,7 +14,9 @@
     return Object.assign({
       gender: g, skin: PAL.skin, hair: '#30272F', grey: 0, stoop: 0, wrinkles: 0,
       hairStyle: g === 'm' ? 'short' : 'bun',           // bun | bob | pony | short
-      hat: null, hatColor: '#E3C685',                    // non (conical hat on the head) | nonBack (hanging on the back) | scarf | cap | null
+      // straw for a conical hat; a scarf defaults to a dark cloth: film 2 (2026-12-07) drew its old woman's scarf in straw and it
+      // read as blonde hair
+      hat: null, hatColor: o.hat === 'scarf' ? '#8A5A48' : '#E3C685', // non (conical hat on the head) | nonBack (hanging on the back) | scarf | cap | null
       top: g === 'm' ? 'shirt' : 'blouse',               // blouse (ao ba ba) | uniform | shirt | cardigan
       topColor: PAL.moss, innerColor: PAL.cream, sleeve: 'long',  // long | short
       bottomColor: '#3B3542', wide: g === 'f' ? 0.5 : 0.15,       // trouser width 0..1
