@@ -62,15 +62,15 @@ def test_thumbnail_hero_is_a_person_and_new():
     assert thumbcheck.hero({}, 'f2', reg)  # no hero stated
     assert thumbcheck.hero({'hero': {'person': '', 'keys': ['x']}}, 'f2', reg)
     assert thumbcheck.hero({'hero': {'person': 'a B-29 drops the bomb', 'keys': ['B-29']}}, 'f2', reg)  # the last film's hero again
-    assert not thumbcheck.hero({'hero': {'person': 'tail gunner shouting', 'keys': ['airman']}}, 'f2', reg)
-    assert not thumbcheck.hero({'hero': {'person': 'a B-29 crew', 'keys': ['b-29']}}, 'f1', reg)  # the film's own entry is not a repeat
+    assert not thumbcheck.hero({'hero': {'person': 'tail gunner in flight helmet shouting', 'keys': ['airman']}}, 'f2', reg)
+    assert not thumbcheck.hero({'hero': {'person': 'a B-29 crew in helmets, shouting', 'keys': ['b-29']}}, 'f1', reg)  # the film's own entry is not a repeat
     old = [{'film': f'o{i}', 'keys': ['k']} for i in range(4)]
-    assert not thumbcheck.hero({'hero': {'person': 'gunner', 'keys': ['b-29']}}, 'f9', reg[:1] + old)  # older than the last 4
+    assert not thumbcheck.hero({'hero': {'person': 'gunner in helmet, shouting', 'keys': ['b-29']}}, 'f9', reg[:1] + old)  # older than the last 4
     # other words, same picture: a pilot after a bombardier and a tail-gunner airman (films 1-3, 2026-12-06)
     flyers = [{'film': 'b1', 'person': "US bombardier in the B-29's glass nose", 'keys': ['bombardier']},
               {'film': 'b2', 'person': "US airman in the bomber's tail", 'keys': ['airman', 'tail gunner']}]
     assert thumbcheck.hero({'hero': {'person': 'B-29 pilot gripping the control yoke', 'keys': ['pilot', 'banking turn']}}, 'b3', flyers)
-    assert not thumbcheck.hero({'hero': {'person': 'ordnance man straining to winch Little Boy into the loading pit',
+    assert not thumbcheck.hero({'hero': {'person': 'ordnance man in fatigues straining to winch Little Boy into the loading pit',
                                          'keys': ['ordnance crew', 'loading pit']}}, 'b3', flyers)
 
 
@@ -110,13 +110,32 @@ def test_thumbnail_hero_is_a_named_main_character():
               'Sgt. Joe Stiborik watched the radar. Hitler was dead by then.')
     texts = (script, '**Col. Paul Warfield Tibbets Jr.** pilot\n- Field Marshal Shunroku Hata')
     assert thumbcheck.people(*texts)['Tibbets'] == 10 and 'Hata' not in thumbcheck.people(*texts)  # not in the script itself
-    base = {'person': 'he stares down the runway', 'keys': ['commander']}
+    base = {'person': 'in uniform, jaw clenched, he stares down the runway', 'keys': ['commander']}
     assert 'no "name"' in thumbcheck.hero({'hero': base}, 'f', [], texts)[0]                          # unknown soldier
     assert 'side character' in thumbcheck.hero({'hero': {**base, 'name': 'Sgt. Joe Stiborik'}}, 'f', [], texts)[0]
     assert 'not named' in thumbcheck.hero({'hero': {**base, 'name': 'Gen. Curtis LeMay'}}, 'f', [], texts)[0]
     assert thumbcheck.hero({'hero': {**base, 'name': 'Col. Paul Tibbets'}}, 'f', [], texts) == []
     reg = [{'film': 'old', 'person': 'x', 'keys': ['y'], 'name': 'Paul W. Tibbets'}]
     assert 'same person' in thumbcheck.hero({'hero': {**base, 'name': 'Col. Paul Tibbets'}}, 'f', reg, texts)[0]
+
+
+def test_thumbnail_hero_has_a_military_look():
+    """User 2026-12-07, film 4 Trinity came with Oppenheimer in a pork-pie hat, coat and tie, calm: "thum quân sự, cấm nhân vật
+    kiểu nhìn như chính trị gia com lê, cà vạt, điềm tĩnh"."""
+    import thumbcheck
+    script = 'Gen. Leslie Groves pushed. ' + 'Groves said go. ' * 6 + 'Oppenheimer watched. ' * 9 + 'President Truman waited. Truman. Truman.'
+    texts = (script, '')
+    opp = {'name': 'J. Robert Oppenheimer', 'keys': ['scientist'],
+           'person': 'Oppenheimer in pork-pie hat and coat, face tense, the fireball behind him'}
+    out = ' '.join(thumbcheck.hero({'hero': opp}, 'f', [], texts))
+    assert 'not a military figure' in out and 'dressed like a politician' in out and 'no strong expression' in out
+    calm = {'name': 'Gen. Leslie Groves', 'keys': ['general'], 'person': 'Groves in uniform, calm, gazing at the tower'}
+    assert 'is calm' in ' '.join(thumbcheck.hero({'hero': calm}, 'f', [], texts))
+    suit = {'name': 'President Truman', 'keys': ['president'], 'person': 'Truman in a suit and necktie, shouting'}
+    assert 'not a military figure' in ' '.join(thumbcheck.hero({'hero': suit}, 'f', [], texts))
+    good = {'name': 'Gen. Leslie Groves', 'keys': ['general'],
+            'person': "Groves in khaki uniform and officer's cap, shouting an order, jaw clenched, the fireball behind him"}
+    assert thumbcheck.hero({'hero': good}, 'f', [], texts) == []
 
 
 def test_script_repeats_of_earlier_films(tmp_path, monkeypatch):

@@ -89,7 +89,7 @@ def hero(spec, film, registry=None, texts=None):
     reg = registry if registry is not None else (json.loads(HEROES.read_text(encoding='utf-8')) if HEROES.exists() else [])
     mine = {str(k).strip().lower() for k in h['keys']}
     my_fam = hero_families(h)
-    out = named_hero(h, film, texts)
+    out = named_hero(h, film, texts) + military_look(h, film, texts)
     for e in [e for e in reg if e.get('film') != film][-4:]:
         same = (mine & {str(k).strip().lower() for k in e.get('keys', [])}) | (my_fam & hero_families(e))
         if h.get('name') and e.get('name') and surname(h['name']) == surname(e['name']):
@@ -128,11 +128,72 @@ def people(script, facts=''):
     return {k: v for k, v in out.items() if v}
 
 
-def named_hero(h, film, texts=None):
+def film_texts(film, texts=None):
     if texts is None:
         d = ROOT / 'projects' / film
         texts = tuple((d / f).read_text(encoding='utf-8') if (d / f).exists() else '' for f in ('script.txt', 'FACTS.md'))
-    script, facts = texts
+    return texts
+
+
+# A military look, never a politician (user 2026-12-07, film 4 Trinity came with Oppenheimer in a pork-pie hat, coat and tie, calm:
+# "thum quân sự, cấm nhân vật kiểu nhìn như chính trị gia com lê, cà vạt, điềm tĩnh"). The hero is a person the script names with a
+# military rank (or a war leader always seen in uniform), the spec's "person" puts him in uniform and in strong expression or action.
+MIL_TITLE_RX = (r"\b(?:Gen\.|General|Brig\.|Brigadier|Col\.|Colonel|Lt\. Col\.|Maj\.|Major|Capt\.|Captain|Lt\.|Lieutenant|Sgt\.|Sergeant|"
+                r"Adm\.|Admiral|Commander|Cmdr\.|Marshal|Generaloberst|Generalfeldmarschall|Oberst|Hauptmann|Leutnant|Feldmarschall|"
+                r"Reichsführer|Tướng|Đại tướng|Thống chế|PFC|Pvt\.|Private|Corporal|Cpl\.)")
+MIL_NAME_RX = re.compile(MIL_TITLE_RX + r"\s+(" + NAME_TOK + r"(?:\s+" + NAME_TOK + r")*)")
+UNIFORM_LEADERS = ('Hitler', 'Stalin', 'Mussolini', 'Hirohito', 'Napoleon', 'Tojo', 'Zhukov', 'Rommel')
+CIVIL_DRESS = (r"\b(suits?|business suits?|three-piece|neckties?|neck ties?|bow ties?|ties?|pork-?pie|fedora|trilby|homburg|bowler|top hat|"
+               r"overcoat|trench ?coat|tweed|lab coat|civilian|jacket and tie|waistcoat|briefcase|pipe)\b")
+UNIFORM = (r"\b(uniforms?|helmets?|fatigues|khaki|battledress|officer'?s caps?|peaked caps?|service caps?|garrison caps?|field caps?|"
+           r"epaulett?es?|insignia|stars on (?:his|the) (?:collar|shoulders?)|combat gear|flak jackets?|field jackets?|tunics?|greatcoats?)\b")
+CALM = (r"\b(calm|calmly|composed|serene|pensive|thoughtful|contemplative|reflective|quiet|quietly|stoic|placid|"
+        r"gazing|looking into the distance|staring into the distance|smil\w*|relaxed|dignified|haunted|wistful)\b")
+STRONG = (r"\b(shout\w*|yell\w*|roar\w*|bark\w*|scream\w*|bellow\w*|snarl\w*|gritted|clenched|grimac\w*|furious|fury|rage|"
+          r"enraged|anguish\w*|aiming|firing|charging|running|slamming|pounding|pointing hard|wild-eyed|teeth bared|"
+          r"veins|sweat\w*|straining)\b")
+
+
+def military_people(script, facts=''):
+    """{surname: mentions} for everyone the script or FACTS.md names with a military rank, plus war leaders seen in uniform."""
+    out = {}
+    for m in MIL_NAME_RX.finditer(facts + '\n' + script):
+        s = surname(m.group(1))
+        if s and s[0].isupper():
+            out[s] = len(re.findall(r'(?<![\w-])' + re.escape(s) + r'(?![\w-])', script))
+    for s in UNIFORM_LEADERS:
+        n = len(re.findall(r'\b' + s + r'\b', script))
+        if n:
+            out[s] = n
+    return {k: v for k, v in out.items() if v}
+
+
+def military_look(h, film, texts=None):
+    script, facts = film_texts(film, texts)
+    person = str(h.get('person', ''))
+    out = []
+    if script.strip() and str(h.get('name', '')).strip():
+        mil = sorted(military_people(script, facts).items(), key=lambda x: -x[1])
+        if surname(h['name']) not in dict(mil):
+            out.append(f'!! the hero "{h["name"]}" is not a military figure (the script never gives him a military rank): a military '
+                       'thumbnail never shows a politician, scientist or official in a suit; pick a commander the script follows: '
+                       + (', '.join(f'{k} {v}' for k, v in mil[:6]) or 'none found'))
+    bad = sorted({m.group(0).lower() for m in re.finditer(CIVIL_DRESS, person, re.I)})
+    if bad:
+        out.append(f'!! the hero is dressed like a politician ({", ".join(bad)}): put him in uniform (helmet, field cap, officer\'s cap, khaki)')
+    elif not re.search(UNIFORM, person, re.I):
+        out.append('!! the hero\'s "person" does not put him in uniform: say what he wears (uniform, helmet, officer\'s cap, khaki)')
+    calm = sorted({m.group(0).lower() for m in re.finditer(CALM, person, re.I)})
+    if calm:
+        out.append(f'!! the hero is calm ({", ".join(calm)}): a military thumbnail shows strong expression or action')
+    elif not re.search(STRONG, person, re.I):
+        out.append('!! the hero\'s "person" names no strong expression or action (shouting, roaring an order, jaw clenched, '
+                   'grimacing, aiming, charging); "tense" or "determined" alone reads as calm at 320x180')
+    return out
+
+
+def named_hero(h, film, texts=None):
+    script, facts = film_texts(film, texts)
     if not script.strip():
         return []
     ranked = sorted(people(script, facts).items(), key=lambda x: -x[1])
