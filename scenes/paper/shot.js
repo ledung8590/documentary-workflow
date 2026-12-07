@@ -61,8 +61,10 @@
   };
   const HANG = ['stand', 'walk', 'slump', 'lookUp', 'armsBack', 'sit'];     // poses whose near arm hangs: it rises when the hand holds something
   const HOLD = {   // what a hand can hold: options for P.puppet's hold, and what the argument means
-    booklet: { o: { scale: 0.74, tilt: -8, dy: -30 } }, envelope: { o: { scale: 0.55, dy: -24 }, arg: a => ({ label: a[0] }) }, notes: { o: { scale: 0.42, dy: -22, n: 3 } },
-    paper: { o: { scale: 0.8, tilt: -6, dy: -36 } }, ticket: { o: { scale: 0.72, dy: -30 }, arg: a => (a[0] ? { n: a[0] } : {}) }, cane: { o: {} },
+    // grip: a sheet held at its lower edge (fingers behind it, thumb in front); dy puts that edge just below the fingertips
+    booklet: { o: { scale: 0.74, tilt: -8, dy: -46, grip: true } }, envelope: { o: { scale: 0.55, dy: -20, grip: true }, arg: a => ({ label: a[0] }) },
+    notes: { o: { scale: 0.42, dy: -22, n: 3, grip: true } },
+    paper: { o: { scale: 0.8, tilt: -6, dy: -56, grip: true } }, ticket: { o: { scale: 0.72, dy: -38, grip: true }, arg: a => (a[0] ? { n: a[0] } : {}) }, cane: { o: {} },
     phone: { o: { scale: 0.9, dy: -36 }, arg: a => (a[0] === 'ring' ? { ring: true } : {}) },
   };
   // things on the floor of a stage: kind[@slot | @x]

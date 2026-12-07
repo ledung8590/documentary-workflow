@@ -242,11 +242,16 @@
       const fore = () => {
         c.save(); c.translate(A.e[0], A.e[1]); c.rotate(-A.d * DEG);
         piece(c, capsule(LA, long ? w1 : 23, long ? 21 : 18), long ? col : skin, { seed: 61, lift: isFar ? 0.6 : 1 });
-        c.restore(); drawProp(A, held);
-        c.save(); c.translate(A.w[0], A.w[1]); c.rotate(-A.d * DEG);
-        piece(c, smooth([[7, 4], [17, 10], [15, 20], [7, 16]], true, 4), skin, { seed: 62, lift: 0.4, wob: 0.5 });
-        piece(c, smooth([[-9, -3], [9, -3], [11, 12], [7, 27], [-4, 29], [-10, 14]], true, 4), skin, { seed: 63, lift: 0.6, wob: 0.6 });
         c.restore();
+        // a sheet (paper, booklet, envelope, ticket, notes) is gripped at its lower edge: palm and fingers behind it, the thumb in
+        // front. Drawing the whole hand over a sheet looked like the hand went through the paper (user 2026-12-07, gengiay film 2:
+        // "người cầm đồ vật toàn bị xuyên thủng qua ví dụ sổ sách, giấy tờ. Còn cầm điện thoại lại chuẩn"); a phone stays in front.
+        const hand = part => { c.save(); c.translate(A.w[0], A.w[1]); c.rotate(-A.d * DEG);
+          if (part !== 'palm') piece(c, smooth([[7, 4], [17, 10], [15, 20], [7, 16]], true, 4), skin, { seed: 62, lift: 0.4, wob: 0.5 });
+          if (part !== 'thumb') piece(c, smooth([[-9, -3], [9, -3], [11, 12], [7, 27], [-4, 29], [-10, 14]], true, 4), skin, { seed: 63, lift: 0.6, wob: 0.6 });
+          c.restore(); };
+        if (held && held.grip) { hand('palm'); drawProp(A, held); hand('thumb'); }
+        else { drawProp(A, held); hand(); }
       };
       if (long) { limb(A.S, A.a, capsule(UA, w0, w1), col, { seed: 60, lift: isFar ? 0.6 : 1 }); fore(); }
       else { limb(A.S, A.a, capsule(UA, 25, 23), skin, { seed: 60, lift: isFar ? 0.6 : 1 }); fore(); limb(A.S, A.a, capsule(UA * 0.5, w0 + 2, w0), col, { seed: 64, lift: 0.7 }); }
