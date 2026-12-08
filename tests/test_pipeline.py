@@ -138,6 +138,25 @@ def test_thumbnail_hero_has_a_military_look():
     assert thumbcheck.hero({'hero': good}, 'f', [], texts) == []
 
 
+def test_thumbnail_era_matches_the_film():
+    """User 2026-12-08, film 3 Suwałki (NATO flank today) came with General Samsonow and a "1914" label from its Tannenberg
+    comparison: "luật thum bị lỏng chỗ này, lệch nội dung chính"."""
+    import thumbcheck
+    script = ('In 2018 Russia moved Iskander. Zapad 2021, Zapad 2025, in 2026 the brigade, by 2027 4,800 men, 2022 the war, 2024 Sweden, '
+              '2023 Finland. Tannenberg 1914: Gen. Alexander Samsonow lost. ' + 'Samsonow. ' * 5)
+    texts = (script, '')
+    old = {'hero': {'name': 'Gen. Alexander Samsonow', 'keys': ['general'],
+                    'person': 'Samsonow in Imperial Russian Army uniform and field cap, shouting an order'},
+           'tag': '1914 · REKONSTRUKTION', 'lines': [{'text': 'SUWAŁKI'}]}
+    out = ' '.join(thumbcheck.hero(old, 'f', [], texts))
+    assert 'says 1914' in out and 'past era' in out
+    today = {'hero': {'keys': ['polish soldier'], 'person': 'Polish soldier in helmet and camouflage uniform, shouting, '
+                      'the forest border behind him'}, 'tag': '2026 · SUWAŁKI', 'lines': [{'text': 'SUWAŁKI'}]}
+    assert thumbcheck.hero(today, 'f', [], texts) == []                    # an unnamed serviceman of today is fine here
+    ww2 = ('Col. Paul Tibbets flew in 1945. ' + 'Tibbets. ' * 8 + '1944 1945 1943 1942 1941 1940 1939 2015')
+    assert thumbcheck.era({'tag': '1945'}, {'person': 'Tibbets in uniform, shouting'}, 'f', (ww2, '')) == []  # a history film
+
+
 def test_script_repeats_of_earlier_films(tmp_path, monkeypatch):
     """User 2026-12-07: "youtube gắt vụ trùng lặp giữa các phim" (films 1-3 retold the 509th, Tinian and Little Boy)."""
     import json, scriptrepeat as R

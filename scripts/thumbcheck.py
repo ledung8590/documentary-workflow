@@ -89,7 +89,10 @@ def hero(spec, film, registry=None, texts=None):
     reg = registry if registry is not None else (json.loads(HEROES.read_text(encoding='utf-8')) if HEROES.exists() else [])
     mine = {str(k).strip().lower() for k in h['keys']}
     my_fam = hero_families(h)
-    out = named_hero(h, film, texts) + military_look(h, film, texts)
+    modern = modern_film(film_texts(film, texts)[0])
+    # a present-day film may show a present-day serviceman the script does not name (its named people are mostly politicians)
+    out = ([] if modern and not str(h.get('name', '')).strip() else named_hero(h, film, texts)) + military_look(h, film, texts)
+    out += era(spec, h, film, texts)
     for e in [e for e in reg if e.get('film') != film][-4:]:
         same = (mine & {str(k).strip().lower() for k in e.get('keys', [])}) | (my_fam & hero_families(e))
         if h.get('name') and e.get('name') and surname(h['name']) == surname(e['name']):
@@ -105,7 +108,7 @@ def hero(spec, film, registry=None, texts=None):
 TITLE_RX = (r"\b(?:Gen\.|General|Col\.|Colonel|Maj\.|Major|Capt\.|Captain|Lt\.|Lieutenant|Sgt\.|Sergeant|Adm\.|Admiral|Marshal|"
             r"President|Emperor|Chancellor|Dr\.|Physicist|Premier|Minister|Führer|Generaloberst|Generalfeldmarschall|Oberst|"
             r"Hauptmann|Leutnant|Feldmarschall|Reichsführer|Kaiser|Tướng|Đại tướng|Thống chế|Tổng thống|PFC)")
-NAME_TOK = r"""(?:[A-ZÀ-Ỹ][\w.'-]*|"[^"\n]+")"""
+NAME_TOK = r"""(?:(?:(?:de|von|van|del|da|di)\s+)*[A-ZÀ-Ỹ][\w.'-]*|"[^"\n]+")"""
 NAME_RX = re.compile(TITLE_RX + r"\s+(" + NAME_TOK + r"(?:\s+" + NAME_TOK + r")*)")
 NAME_STOP = {'Jr', 'Sr', 'Army', 'Air', 'Force', 'Forces', 'Group', 'Command', 'The', 'Staff', 'Gen', 'General', 'Corps', 'Division', 'Fleet'}
 PROMINENT = 0.5  # the hero is mentioned at least half as often as the script's most-mentioned person
@@ -207,6 +210,40 @@ def named_hero(h, film, texts=None):
     if ranked and n < PROMINENT * ranked[0][1]:
         return [f'!! the hero "{h["name"]}" ({n} mentions) is a side character: pick one of the most-mentioned people ({top})']
     return []
+
+
+# The thumbnail's era is the film's main era (user 2026-12-08, film 3 Suwałki: a film on today's NATO flank came with General
+# Samsonow, 1914, and a "1914" label, taken from its Tannenberg comparison: "luật thum bị lỏng chỗ này, lệch nội dung chính"; the
+# named-hero rule had pushed it to the best-known titled name, who lived a century earlier). When most of the script's years are
+# 1991 or later, the hero is a serviceman of today in today's uniform and every year on the thumbnail is 1991 or later.
+MODERN = 1991
+YEAR_RX = r'(?<!\d)(1[5-9]\d\d|20[0-4]\d)(?!\d)'
+OLD_ERA = (r"\b(imperial|tsarist|czarist|wehrmacht|weltkrieg|world war|wwi|wwii|ww1|ww2|napoleonic|kaiserlich\w*|reichswehr|"
+           r"waffen-ss|red army|rote armee|cold war|kalter krieg|pickelhaube|kepi|tunic|greatcoat|19th century)\b")
+
+
+def modern_film(script):
+    ys = [int(y) for y in re.findall(YEAR_RX, script)]
+    return len(ys) >= 8 and sum(y >= MODERN for y in ys) / len(ys) >= 0.5
+
+
+def era(spec, h, film, texts=None):
+    script, _ = film_texts(film, texts)
+    if not modern_film(script):
+        return []
+    out = []
+    words = ' '.join([str(spec.get('tag', ''))] + [str(l.get('text', '')) for l in spec.get('lines', []) if isinstance(l, dict)])
+    old = sorted({y for y in re.findall(YEAR_RX, words) if int(y) < MODERN})
+    if old:
+        out.append(f'!! the thumbnail says {", ".join(old)} but the film is about today (most of the script years are {MODERN} or '
+                   'later): a year from a historical comparison makes it look like a history film; use the year the film is about')
+    who = ' '.join([str(h.get('person', '')), str(h.get('name', ''))] + [str(k) for k in h.get('keys', [])])
+    past = sorted({m.group(0).lower() for m in re.finditer(OLD_ERA, who, re.I)} |
+                  {y for y in re.findall(YEAR_RX, who) if int(y) < MODERN})
+    if past:
+        out.append(f'!! the hero belongs to a past era ({", ".join(past)}) but the film is about today: show a serviceman of today in '
+                   "today's uniform (helmet, plate carrier, camouflage) in strong action, not a figure from the film's historical comparison")
+    return out
 
 
 # Different words, same picture (films 1-3, 2026-12-06: bombardier, tail-gunner airman, then a pilot, all a US flyer in a B-29
