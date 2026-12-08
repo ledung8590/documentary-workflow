@@ -64,7 +64,7 @@ def main(job):
             for c in tr['clips']:
                 for s in strings(c.get('props', {})):
                     note(missing(s, CARD), f'overlay {c["id"]} "{s[:40]}"')
-        else:  # the source label on every photo/film clip (Hailar 2026-11-18: Chinese/Korean Commons authors drew as boxes)
+        elif tr['id'] != 'fx':  # the source label on every photo/film clip (Hailar 2026-11-18: Chinese/Korean Commons authors drew as boxes); fx clip names ("Ảnh tư liệu cũ") are studio labels, never drawn (film 1, 2026-12-08)
             for c in tr['clips']:
                 for key in ('credit', 'caption', 'label'):
                     if isinstance(c.get(key), str):

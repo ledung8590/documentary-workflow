@@ -7,7 +7,7 @@ Picture: one Python frame loop piped into ffmpeg.
 - Animated overlays: date tag, lower third, callout, credit line, and full-screen cards (title, question, chapter,
   stat on parchment, typewriter quote).
 """
-import json, math, subprocess, sys
+import json, math, os, subprocess, sys
 from pathlib import Path
 
 import numpy as np
@@ -1050,12 +1050,20 @@ def premix(d, tl, pre, t0=0.0, t1=None, only=None, codec='pcm_s24le'):
     graph.write_text(';\n'.join(fc), encoding='utf-8')
     # ~400 inputs with absolute paths overflow the Windows 32k command line too (film 75): run from the workspace root
     # and pass inputs under it as short relative paths (assets/sfx/x/el_01.mp3)
-    root = Path(d).resolve().parents[1]
+    # not resolve() alone: projects/ may be a junction to another drive (2026-12-05), and assets/ stays on the workspace drive
+    root = Path(os.path.abspath(d)).parents[1]
+    roots = [root, root.resolve(), Path(d).resolve().parents[1]]
     rel = []
     for i, a in enumerate(ins):
         p = Path(a)
-        if i and ins[i - 1] == '-i' and p.is_absolute() and p.resolve().is_relative_to(root):
-            a = p.resolve().relative_to(root).as_posix()
+        if i and ins[i - 1] == '-i' and p.is_absolute():
+            for r in roots:
+                for q in (Path(os.path.abspath(a)), p.resolve()):
+                    if q.is_relative_to(r):
+                        a = q.relative_to(r).as_posix(); break
+                else:
+                    continue
+                break
         rel.append(a)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', *rel, '-filter_complex_script', str(Path(graph).resolve()), '-map', '[pre]', '-ar', '48000',
                     '-c:a', codec, str(Path(pre).resolve())], check=True, cwd=root)

@@ -140,6 +140,20 @@ def test_thumbnail_hero_has_a_military_look():
     assert 'background is peaceful' in ' '.join(thumbcheck.hero({'hero': lake}, 'f', [], texts))   # Suwałki 2026-12-08: "quá bình yên"
 
 
+def test_thumbnail_hero_japanese_names():
+    """Film 1 Tsingtao (2026-12-08): Japanese scripts put the rank after the name (神尾光臣中将, マイアー=ヴァルデック大佐) and
+    the hero check found nobody."""
+    import thumbcheck
+    script = ('師団長は神尾光臣中将です。そこで神尾中将は待ちました。総督のマイアー=ヴァルデック海軍大佐は迷いました。'
+              'マイアー=ヴァルデックは降伏。ドイツ海軍大佐も見ていました。首相の大隈重信は喜びました。')
+    texts = (script, '')
+    mil = thumbcheck.military_people(*texts)
+    assert mil['神尾'] == 2 and mil['マイアー=ヴァルデック'] == 2 and '海軍' not in mil and '大隈' not in mil
+    good = {'name': '神尾光臣', 'keys': ['kamio'], 'person': "Kamio in 1914 khaki uniform and officer's cap, roaring an order, a fort under bombardment behind him"}
+    assert thumbcheck.hero({'hero': good}, 'f', [], texts) == []
+    assert 'not a military figure' in ' '.join(thumbcheck.hero({'hero': {**good, 'name': '大隈重信'}}, 'f', [], texts))
+
+
 def test_thumbnail_era_matches_the_film():
     """User 2026-12-08, film 3 Suwałki (NATO flank today) came with General Samsonow and a "1914" label from its Tannenberg
     comparison: "luật thum bị lỏng chỗ này, lệch nội dung chính"."""

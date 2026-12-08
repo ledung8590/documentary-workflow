@@ -114,7 +114,38 @@ NAME_STOP = {'Jr', 'Sr', 'Army', 'Air', 'Force', 'Forces', 'Group', 'Command', '
 PROMINENT = 0.5  # the hero is mentioned at least half as often as the script's most-mentioned person
 
 
+# Japanese scripts put the rank after the name with no space (神尾光臣中将, 神尾中将, マイアー=ヴァルデック大佐; film 1 Tsingtao,
+# 2026-12-08: the hero check found nobody in a Japanese script). A kanji name counts by its first two characters (the family name).
+JA_MIL = r'(?:元帥|大将|中将|少将|准将|大佐|中佐|少佐|大尉|中尉|少尉|提督|軍曹|伍長|上等兵)'
+JA_TITLE = r'(?:' + JA_MIL[3:-1] + r'|首相|外相|総理|総統|皇帝|天皇|大統領|総督)'
+JA_NAME = r'([一-鿿々]{2,4}|[ァ-ヺー=＝・]{3,})(?:海軍|陸軍)?'
+JA_NAME_RX, JA_MIL_RX = re.compile(JA_NAME + JA_TITLE), re.compile(JA_NAME + JA_MIL)
+
+
+JA_STOP = {'海軍', '陸軍', '大正', '明治', '昭和', '日本', '英国', '独国', '艦隊', '連合', '帝国', '第二', '第一', '重砲', '要塞', '守備', '航空', '機動', '部隊', '司令'}
+
+
+def ja_names(rx, text):
+    for m in rx.finditer(text):
+        s = surname(m.group(1))
+        if s and s not in JA_STOP and not s.endswith(('軍', '隊', '国', '団')):
+            yield s
+
+
+def cjk(s):
+    return bool(re.fullmatch(r'[一-鿿々ァ-ヺー=＝・]+', str(s).strip()))
+
+
+def count(s, script):
+    if cjk(s):
+        return script.count(s)
+    return len(re.findall(r'(?<![\w-])' + re.escape(s) + r'(?![\w-])', script))
+
+
 def surname(name):
+    if cjk(name):
+        n = str(name).strip()
+        return n[:2] if re.fullmatch(r'[一-鿿々]{3,}', n) else re.split(r'[・]', n)[-1]
     toks = [t.strip('.,"') for t in str(name).split() if not t.startswith('"') and len(t.strip('.,')) > 2 and t.strip('.,') not in NAME_STOP]
     return toks[-1] if toks else ''
 
@@ -125,7 +156,9 @@ def people(script, facts=''):
     for m in NAME_RX.finditer(facts + '\n' + script):
         s = surname(m.group(1))
         if s and s[0].isupper():
-            out[s] = len(re.findall(r'(?<![\w-])' + re.escape(s) + r'(?![\w-])', script))
+            out[s] = count(s, script)
+    for s in ja_names(JA_NAME_RX, facts + '\n' + script):
+        out[s] = count(s, script)
     for s in re.findall(r'\b(Hitler|Stalin|Churchill|Roosevelt|Mussolini|Hirohito|Napoleon)\b', script):  # often named without a title
         out[s] = len(re.findall(r'\b' + s + r'\b', script))
     return {k: v for k, v in out.items() if v}
@@ -163,7 +196,9 @@ def military_people(script, facts=''):
     for m in MIL_NAME_RX.finditer(facts + '\n' + script):
         s = surname(m.group(1))
         if s and s[0].isupper():
-            out[s] = len(re.findall(r'(?<![\w-])' + re.escape(s) + r'(?![\w-])', script))
+            out[s] = count(s, script)
+    for s in ja_names(JA_MIL_RX, facts + '\n' + script):
+        out[s] = count(s, script)
     for s in UNIFORM_LEADERS:
         n = len(re.findall(r'\b' + s + r'\b', script))
         if n:
@@ -214,7 +249,7 @@ def named_hero(h, film, texts=None):
     if not str(h.get('name', '')).strip():
         return ['!! the hero has no "name": the thumbnail shows a named main character of the script (a general, a leader, the '
                 f'commander, the ace), never an unknown soldier; most-mentioned people: {top or "none found"}']
-    s = surname(h['name']); n = len(re.findall(r'(?<![\w-])' + re.escape(s) + r'(?![\w-])', script))
+    s = surname(h['name']); n = count(s, script)
     if not n:
         return [f'!! the hero "{h["name"]}" is not named in the script; most-mentioned people: {top or "none found"}']
     if ranked and n < PROMINENT * ranked[0][1]:

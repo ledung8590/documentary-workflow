@@ -4,7 +4,7 @@ PY qa/scene_media2.py"""
 import json, re, shutil, sys, datetime
 from pathlib import Path
 
-D = Path(__file__).resolve().parents[1]
+D = Path(__import__("os").path.abspath(__file__)).parents[1]  # not resolve(): projects/ is a junction (2026-12-05)
 ROOT = D.parents[1]
 sys.path[:0] = [str(ROOT / 'scripts')]
 import media as M  # noqa: E402
