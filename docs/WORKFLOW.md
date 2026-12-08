@@ -209,7 +209,7 @@ Run it all with `PY scripts/gate.py JOB deliver --video FILE` (after the thumbna
   - public-domain sources by archive;
   - every Creative Commons file on screen, with author, licence and Commons ID (grouped by author; Bundesarchiv as "Bundesarchiv, Bild …");
   - map and music credits;
-  - few links (user 2026-11-04: a block of 49 archive links looks like spam): sources are named in text, with one Commons ID link and no source-URL blocks. Add `--no-links` only when the user says the film is for a new channel; it strips every URL and domain;
+  - few links (user 2026-11-04: a block of 49 archive links looks like spam): sources are named in text, with one Commons ID link and no source-URL blocks. No URL by default (user 2026-12-08: the channels are new and not verified for advanced features, YouTube refuses links); add `--links` only when the user says a channel is verified;
   - a line of 7 #hashtags (one word each, script language) just above TAGS, so YouTube picks them up and shows them above the title (user request, 2026-11-01);
   - the TAGS line.
   The text must be ready to paste into YouTube and stay under 5,000 characters. Never write "see credits.txt" or point to any internal file: the viewer cannot see them (user review 2026-11-01).

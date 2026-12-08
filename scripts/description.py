@@ -1,6 +1,6 @@
 """Paste-ready YouTube description (stage 13): projects/JOB/description_youtube.txt.
 
-  PY scripts/description.py JOB --intro intro.txt [--note note.txt] --tags "t1, t2, ..., t7" --hashtags "#A #B ... #G" [--no-links]
+  PY scripts/description.py JOB --intro intro.txt [--note note.txt] --tags "t1, t2, ..., t7" --hashtags "#A #B ... #G" [--links]
 
 The agent writes the intro (what the film is about) and an optional note (what is illustrative / reconstructed), in the
 script's language. This script adds everything else from the project's own records, so the text can be pasted into
@@ -12,7 +12,8 @@ YouTube as it is:
 - a line of 7 #hashtags just above TAGS (YouTube shows the first ones above the title; user request 2026-11-01);
 - the TAGS line (7 tags, comma-separated).
 Few links (user 2026-11-04: a block of 49 archive links looks like spam): sources are named, Commons files by ID, with one link
-that explains the IDs. --no-links strips every URL, only for a new channel the user names.
+that explains the IDs. No URL at all by default (user 2026-12-08: the channels are new, links are refused until advanced
+verification); --links puts them back for a verified channel.
 It never refers to files the viewer cannot see (no "see credits.txt"; user review 2026-11-01) and keeps the text under
 YouTube's 5,000-character limit by shortening the public-domain author list first."""
 import argparse, json, re, sys
@@ -45,11 +46,33 @@ T = {
 }
 LIMIT = 5000
 # --no-links only: a new channel without advanced-feature verification may not put external links in a description
-URL = re.compile(r'\s*:?\s*https?://[^\s,]+|\s*:?\s*\b(?:www\.)?[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|eu|be|gov|edu|io|uk|fr|de|vn|ru|jp|info)\b(?:/[^\s,]*)?', re.I)
+URL = re.compile(r'[ \t]*:?[ \t]*https?://[^\s,]+|[ \t]*:?[ \t]*\b(?:www\.)?[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|eu|be|gov|edu|io|uk|fr|de|vn|ru|jp|info)\b(?:/[^\s,]*)?', re.I)
+
+
+def _urlname(u):
+    # an author credited only by a link keeps a readable name (Hormus 2026-12-08: 'www.GlynLowe.com, Germany: 37354838'
+    # lost its author and was joined to the line above, crediting the file to someone else)
+    u = u.strip(' \t:')
+    m = re.search(r'flickr\.com/photos/([^/\s]+)', u, re.I)
+    if m:
+        return f'Flickr {m.group(1)}'
+    host = re.sub(r'^(?:https?://)?(?:www\.)?', '', u, flags=re.I).split('/')[0]
+    return host.rsplit('.', 1)[0] if '.' in host else host
 
 
 def nolinks(s):
-    return URL.sub('', s.replace('flickr.com', 'Flickr')).replace(' ,', ',')
+    out = []
+    for line in s.split('\n'):  # line by line: a URL never takes the line break before it
+        head, sep, rest = line.partition(': ')
+        if sep and URL.search(head):  # 'author: IDs' whose author is or holds a link
+            h = URL.sub('', head).replace(' ,', ',').strip()
+            if not h or h.startswith(','):
+                h = _urlname(URL.search(head).group(0)) + h
+            line = h + sep + URL.sub('', rest)
+        else:
+            line = URL.sub('', line)
+        out.append(line.replace(' ,', ','))
+    return '\n'.join(out)
 # public-domain credits are named by archive, not by raw metadata strings
 ORGS = [(r'National Archives|\bNARA\b', 'U.S. National Archives'), (r'U\.?S\.? Navy|\bUSN\b|Naval History', 'U.S. Navy'),
         (r'USAAF|U\.?S\.? Air Force|\bUSAF\b|United States Air Force', 'U.S. Air Force / USAAF'),
@@ -115,10 +138,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('job'); ap.add_argument('--intro', required=True); ap.add_argument('--note'); ap.add_argument('--tags', required=True)
     ap.add_argument('--chapters', type=Path, help='override chapter-card titles with timestamp and title, one per line')
-    ap.add_argument('--hashtags', required=True); ap.add_argument('--no-links', action='store_true', help='new channel only: no URL anywhere')
+    ap.add_argument('--hashtags', required=True); ap.add_argument('--no-links', action='store_true', help='(default now; kept so old commands still run)')
+    ap.add_argument('--links', action='store_true', help='put URLs back (Commons ID link, licence deeds); only once the channel has advanced-feature verification')
     ap.add_argument('--cc-links', action='store_true', help='通史3 style: a short file link for every CC file and one link per licence deed (user 2026-11-14)')
     ap.add_argument('--credits-only', action='store_true', help='story mode: print only the archival-photo credit lines (with --cc-links) for the story description; writes no file')
     a = ap.parse_args()
+    # user 2026-12-08: every genvideo channel is new and not yet verified for advanced features, so YouTube refuses external
+    # links in the description: no links by default; --links once a channel is verified. Story credits (--credits-only) keep theirs.
+    a.no_links = not (a.links or a.credits_only)
     d = ROOT / 'projects' / a.job
     tl = json.loads((d / 'timeline.json').read_text(encoding='utf-8'))
     brief = json.loads((d / 'brief.json').read_text(encoding='utf-8'))
