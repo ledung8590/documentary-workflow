@@ -192,7 +192,17 @@ def military_look(h, film, texts=None):
     elif not re.search(STRONG, person, re.I):
         out.append('!! the hero\'s "person" names no strong expression or action (shouting, roaring an order, jaw clenched, '
                    'grimacing, aiming, charging); "tense" or "determined" alone reads as calm at 320x180')
+    still = sorted({m.group(0).lower() for m in re.finditer(BG_CALM, person, re.I)})
+    if still:
+        out.append(f'!! the background is peaceful ({", ".join(still)}): the hero stands in front of the film\'s most violent or '
+                   'tense picture (smoke, fire, tanks, a burning ship, a storm over the front), never a calm lake or a sunny meadow')
     return out
+
+
+# The background is tense too (user 2026-12-08, film 3 Suwałki: a shouting Polish soldier in front of a still forest lake and a
+# clear sky: "nền ko đạt, quá bình yên").
+BG_CALM = (r"\b(calm|still|placid|tranquil|peaceful|idyllic|serene|sunny|sunlit|clear sky|blue sky|mirror\w*|reflection\w*|"
+           r"meadow|picnic|quiet lake|forest lake|lakeside|lake shore|by the lake|beside the lake|calm water|summer day)\b")
 
 
 def named_hero(h, film, texts=None):

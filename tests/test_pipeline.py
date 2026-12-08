@@ -136,6 +136,8 @@ def test_thumbnail_hero_has_a_military_look():
     good = {'name': 'Gen. Leslie Groves', 'keys': ['general'],
             'person': "Groves in khaki uniform and officer's cap, shouting an order, jaw clenched, the fireball behind him"}
     assert thumbcheck.hero({'hero': good}, 'f', [], texts) == []
+    lake = {**good, 'person': "Groves in khaki uniform and officer's cap, shouting an order, a calm forest lake and clear sky behind him"}
+    assert 'background is peaceful' in ' '.join(thumbcheck.hero({'hero': lake}, 'f', [], texts))   # Suwałki 2026-12-08: "quá bình yên"
 
 
 def test_thumbnail_era_matches_the_film():
