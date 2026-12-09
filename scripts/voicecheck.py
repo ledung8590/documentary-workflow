@@ -11,13 +11,15 @@ Verdicts go to voice/checked.json, tied to the clip file: a sentence voiced agai
 `redo` sentences: set `say` in sentences.json where the reading was wrong (kana for names and codes, numbers spelled out), then
 `doc.py tts JOB --only S012,S040 --run` (each sentence as its own job; no need to touch voice.chunked), `doc.py assemble JOB`,
 then this script again.
-The plan and studio gates fail while a poorly heard sentence has no `ok` for its current clip (gate id voice-unchecked).
+The plan and studio gates fail while a poorly heard sentence has no `ok` for its current clip (voice-unchecked).
+The assembled Vbee track is also checked for sustained bursts of high, loud speech (voice-pitch).
 """
 import difflib, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from common import job_dir, read, write  # noqa: E402
+import voicepitch  # noqa: E402
 
 AUTO_OK = 0.80   # Scribe agrees with the text this well: the clip is right, Whisper was the one that misheard
 
@@ -123,7 +125,15 @@ def main():
         print('\nFor each: the same words in another script (kanji/kana, digits) = `--ok IDS "reason"`; a wrong, missing or cut reading = set `say`, redo '
               'with `doc.py tts JOB --only IDS --run`, `assemble`, run this again. Do it now, before shots are planned.' if any(r[3] for r in todo)
               else '\nrun with --run (ElevenLabs Scribe, a few credits) before planning any picture')
-    sys.exit(1 if todo else 0)
+    pitch = voicepitch.report(d)
+    bursts = pitch['events'] if pitch is not None else []
+    if pitch is not None:
+        print(f'Pitch: {len(bursts)} high and loud burst(s), median {pitch["median_hz"]} Hz')
+        for event in bursts:
+            print(f'!! {voicepitch.describe(event)}')
+        if bursts:
+            print('Redo the affected sentences with doc.py tts --only IDS --run, then assemble and check again.')
+    sys.exit(1 if todo or bursts else 0)
 
 
 if __name__ == '__main__':

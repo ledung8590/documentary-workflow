@@ -62,6 +62,7 @@ User 2026-12-04: "từ giờ giọng mặc định việt nam sẽ là vbee", vo
 - **Credentials** (never printed): user env `VBEE_APP_ID` / `VBEE_ACCESS_TOKEN`, else the OmniVoice files `backend/.env`, `backend/vbee_config.json`, `id VBEE.txt` in `..\OmniVoice_Playground`. `doc.py doctor` says whether they were found.
 - **Cutting:** each chunk is levelled and cut into sentence clips by Whisper exactly as below; plain text, no tags, one speed (`voice.speed`, default 1.0), no stretch.
 - **Redo:** `tts JOB --only S012 --run` (voicecheck) sends each listed sentence as its own Vbee request and cuts it the same way.
+- After `assemble`, `voicecheck.py` scans `voice/voice.wav` in sliding 0.5 s windows. A voiced run of at least 0.12 s above 1.6× the film's median pitch and more than 3 dB above nearby voiced speech raises `voice-pitch`. Redo the reported sentences and assemble before running the checks again. This scan uses no STT credits.
 - **Cost:** Vbee bills characters; the dry run prints them (no balance API). Test 2026-12-04: 1,040 characters, one request, 55 s including Whisper.
 
 ## MiniMax cloned voices in whole chunks (OPT-IN since 2026-11-16: `voice.provider: minimax` in a job's brief.json)

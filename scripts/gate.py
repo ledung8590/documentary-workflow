@@ -559,6 +559,12 @@ def gate(job, stage, video=None, quiet=False):
     else:
         if stage in ('plan', 'studio'):
             finds += voice_unchecked(d)
+        import voicepitch
+        pitch = voicepitch.report(d)
+        if pitch and pitch['events']:
+            events = ', '.join(map(voicepitch.describe, pitch['events'][:8]))
+            finds.append(('!!', 'voice-pitch', f'{len(pitch["events"])} high and loud voice burst(s): {events}. '
+                          f'Redo those sentences, assemble the voice again, then run voicecheck.py {d.name}.'))
         if stage in ('plan', 'studio') and arch:
             say('  scriptrepeat ...')
             import scriptrepeat   # user 2026-12-07: "youtube gắt vụ trùng lặp giữa các phim"; films 1-3 retold the same mission
