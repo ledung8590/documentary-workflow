@@ -152,6 +152,10 @@ def test_thumbnail_hero_japanese_names():
     good = {'name': '神尾光臣', 'keys': ['kamio'], 'person': "Kamio in 1914 khaki uniform and officer's cap, roaring an order, a fort under bombardment behind him"}
     assert thumbcheck.hero({'hero': good}, 'f', [], texts) == []
     assert 'not a military figure' in ' '.join(thumbcheck.hero({'hero': {**good, 'name': '大隈重信'}}, 'f', [], texts))
+    # rank as a command post before the name (film 4-10 Verdun: 第2軍司令官、フィリップ・ペタン, never ペタン将軍)
+    v = ('指揮を執るのは、第2軍司令官、フィリップ・ペタンです。ペタンは肺炎でした。首相のブリアンは黙りました。', '')
+    mv = thumbcheck.military_people(*v)
+    assert mv.get('ペタン') == 2 and 'ブリアン' not in mv
 
 
 def test_thumbnail_era_matches_the_film():

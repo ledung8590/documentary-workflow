@@ -116,10 +116,13 @@ PROMINENT = 0.5  # the hero is mentioned at least half as often as the script's 
 
 # Japanese scripts put the rank after the name with no space (神尾光臣中将, 神尾中将, マイアー=ヴァルデック大佐; film 1 Tsingtao,
 # 2026-12-08: the hero check found nobody in a Japanese script). A kanji name counts by its first two characters (the family name).
-JA_MIL = r'(?:元帥|大将|中将|少将|准将|大佐|中佐|少佐|大尉|中尉|少尉|提督|軍曹|伍長|上等兵)'
+JA_MIL = r'(?:元帥|将軍|大将|中将|少将|准将|大佐|中佐|少佐|大尉|中尉|少尉|提督|軍曹|伍長|上等兵)'
 JA_TITLE = r'(?:' + JA_MIL[3:-1] + r'|首相|外相|総理|総統|皇帝|天皇|大統領|総督)'
 JA_NAME = r'([一-鿿々]{2,4}|[ァ-ヺー=＝・]{3,})(?:海軍|陸軍)?'
 JA_NAME_RX, JA_MIL_RX = re.compile(JA_NAME + JA_TITLE), re.compile(JA_NAME + JA_MIL)
+# A command post before the name is a military title too (第2軍司令官、フィリップ・ペタン; film 4-10 Verdun, 2026-12-09: the
+# script never wrote ペタン将軍 and the hero check called the general a civilian).
+JA_CMD_RX = re.compile(r'(?:司令官|司令長官|参謀総長|参謀長|師団長|軍団長)[、,]?\s*' + JA_NAME)
 
 
 JA_STOP = {'海軍', '陸軍', '大正', '明治', '昭和', '日本', '英国', '独国', '艦隊', '連合', '帝国', '第二', '第一', '重砲', '要塞', '守備', '航空', '機動', '部隊', '司令'}
@@ -197,8 +200,9 @@ def military_people(script, facts=''):
         s = surname(m.group(1))
         if s and s[0].isupper():
             out[s] = count(s, script)
-    for s in ja_names(JA_MIL_RX, facts + '\n' + script):
-        out[s] = count(s, script)
+    for rx in (JA_MIL_RX, JA_CMD_RX):
+        for s in ja_names(rx, facts + '\n' + script):
+            out[s] = count(s, script)
     for s in UNIFORM_LEADERS:
         n = len(re.findall(r'\b' + s + r'\b', script))
         if n:

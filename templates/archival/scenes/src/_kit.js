@@ -208,7 +208,7 @@ const K = {
 //   hat 'flighthelmet' (hard shell over the ears, visor housing; o.visor dark visor down, o.mask oxygen mask + hose, o.helmCol).
   //   since 2026-11-24 (Meuse-Argonne film): 'kaiser' (German Army 1914-18 feldgrau field tunic, plain stand collar with thin red piping,
   //   no eagle or Litzen; hat 'm1916' = WWI Stahlhelm with deep flared skirt and side lugs, 'peaked' for officers), 'poilu' (French 1915-18
-  //   horizon-blue greatcoat, two button rows, brown belt + pouches; hat 'adrian' = Adrian helmet with crest). AEF doughboys: 'us' + 'brodie'.
+  //   horizon-blue greatcoat, two button rows, brown belt + pouches; hat 'adrian' = Adrian helmet with crest; hat 'kepigen' = French general's kepi 1914-18, red crown, gold oak leaves, o.stars). AEF doughboys: 'us' + 'brodie'.
   //   since 2026-11-24 (Königgrätz 1866 film): 'aut' (Austrian 1866 white Waffenrock, o.facing = regimental colour, one brass row, black belt;
   //   hat 'autshako' = low black Tschako with brass double-eagle plate + rosette; generals hat 'federhut' = bicorne with green plume),
   //   'sax' (Saxon light-blue tunic, same cut); Prussians 1866: 'pru' + hat 'pickel' (Pickelhaube: black dome, brass spike, eagle plate).
@@ -689,6 +689,17 @@ const K = {
       c.fillStyle = o.capCol || '#26241f'; c.beginPath(); c.moveTo(-104, -372); c.quadraticCurveTo(-110, -430, -10, -442); c.quadraticCurveTo(120, -450, 150, -400); c.quadraticCurveTo(156, -360, 112, -352); c.quadraticCurveTo(100, -372, 0, -376); c.closePath(); c.fill(); rim();
       c.strokeStyle = '#1a1612'; c.lineWidth = 9; c.beginPath(); c.moveTo(-102, -374); c.quadraticCurveTo(0, -386, 104, -366); c.stroke();
       c.fillStyle = '#d8b450'; c.beginPath(); c.arc(-50, -394, 13, 0, 7); c.fill();
+    }
+    else if (hat === 'kepigen') {  // French general 1914-18 (Petain, Joffre, Nivelle): stiff kepi tilted forward, red crown, navy band with a gold oak-leaf row, gold chin strap, black visor; o.stars = gold stars on the front (default 0)
+      c.save(); c.translate(0, 26);
+      c.fillStyle = '#9a2c26'; c.beginPath(); c.moveTo(-84, -372); c.lineTo(-76, -456); c.quadraticCurveTo(0, -468, 80, -446); c.lineTo(84, -372); c.closePath(); c.fill(); rim();
+      c.fillStyle = '#1c2440'; c.beginPath(); c.moveTo(-86, -372); c.lineTo(-82, -414); c.lineTo(83, -408); c.lineTo(86, -372); c.closePath(); c.fill(); rim();
+      c.fillStyle = '#d8b450'; for (let i = 0; i < 9; i++) { const lx = -72 + i * 18; c.beginPath(); c.ellipse(lx, -392, 8, 4.5, (i % 2 ? 0.6 : -0.6), 0, 7); c.fill(); }
+      c.fillRect(-84, -416, 168, 4);
+      c.strokeStyle = '#d8b450'; c.lineWidth = 4; c.beginPath(); c.moveTo(-82, -376); c.lineTo(84, -374); c.stroke();
+      for (let i = 0; i < (o.stars || 0); i++) { c.beginPath(); c.arc(-14 + i * 14, -432, 4, 0, 7); c.fill(); }
+      c.fillStyle = '#16120f'; c.beginPath(); c.ellipse(24, -368, 92, 14, 0.04, 0, Math.PI); c.fill();
+      c.restore();
     }
     else if (hat === 'kepi') {  // French 1860s kepi with a white sun cover (couvre-nuque) for Cochinchina
       c.fillStyle = o.cover ? '#e8e2d2' : '#1c2440'; c.beginPath(); c.moveTo(-80, -370); c.lineTo(-70, -455); c.lineTo(76, -445); c.lineTo(80, -370); c.closePath(); c.fill(); rim();
