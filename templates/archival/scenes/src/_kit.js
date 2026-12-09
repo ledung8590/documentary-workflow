@@ -219,6 +219,14 @@ const K = {
   //   since 2026-11-25 (Pershing II film): 'bdu' (US Army 1981-2005 woodland camouflage; hat 'pasgt' = Kevlar helmet with camouflage cover and
   //   swept ear guards, 'bducap' = woodland patrol cap), 'polizei' (West German police 1980s: moss-green jacket, mustard shirt; hat 'polcap').
   //   Berlin 1989: ddrgrenze = Grenztruppen; ddrzoll = Zolluniform der Passkontrolleinheit. Use hat 'peaked'.
+  //   since 2026-12-08 (U-boat film, Type VII C 1939-45): 'ubt' (Kriegsmarine U-boat crewman at sea: grey-green denim "U-Boot-Päckchen"
+  //   jacket with wide turned-down collar over a dark roll-neck, flapped breast pockets, waistband; o.leather = grey-brown double-breasted
+  //   leather deck jacket; no insignia; hat 'schiffchen' = navy-blue Kriegsmarine side cap tilted right, small yellow eagle hint +
+  //   cockade), 'kmoff' (Kriegsmarine officer / U-boat commander: navy-blue double-breasted reefer, wide lapels, white shirt + black tie,
+  //   two rows of gold buttons, o.stripes gold sleeve rings (default 2) under a star; hat 'whitecap' = commander's peaked cap with WHITE
+  //   top, black band + visor, gold eagle hint, cockade in a gold wreath, gold chin cord; also fits 'ubt' for a watch officer).
+  //   Beards: o.beard 'stubble' (shadow + flecks) | 'short' (short full beard with sideburns), colour from o.hair; o.beard true = the
+  //   older long pointed beard. Never a swastika or text on these.
   //   adds it in THIS function (templates/archival kit), drawn the same way, so every later film has it.
   //   since 2026-12-03 (Hiroshima film): 'jgirl' (1945 Japanese mobilized schoolgirl: white blouse with navy sailor collar + short tie,
   //   o.sailor false = plain open neck; indigo kasuri monpe gathered at the ankles, o.monpe colour; white name tag on the chest),
@@ -244,12 +252,13 @@ const K = {
       wehr: ['#5b6150', '#3d4a3a', '#1e1c18'], sov: ['#7c7550', '#6e6844', '#4a3424'], us: ['#6b6440', '#5c5636', '#4a4630'], tommy: ['#7a6a48', '#6a5c3e', '#5a4a30'], jap: ['#8a7a4a', '#7a6a40', '#5a4228'],
       navy: ['#1c2440', '#141a30', '#d8b450'], usaf: ['#3a4b6e', '#2c3a58', '#1a1c22'], astro: ['#e8e6e0', '#c9c6be', '#8a8a90'], cosmo: ['#e4e0d6', '#c0282d', '#8a8a90'], lab: ['#ecebe6', '#d8d6cf', '#3a3a40'], suit: ['#23262c', '#1a1c22', '#7a1f1a'], work: ['#4a4a52', '#3a3a40', '#2a2420'],
       union: ['#232c4a', '#1c2440', '#d8b450'], confed: ['#7d796e', '#6a665c', '#d8b450'], iraq: ['#5a5c3c', '#4c4e32', '#3a3424'], rum: ['#6e6244', '#5e5438', '#3a2c1e'],
-      ss: ['#5a5f4c', '#16120f', '#1e1c18'], frau: ['#4e463e', '#3e3832', '#2a2420'], ijn: ['#151a2a', '#0e1220', '#d8b450'], ijnrate: ['#1a2034', '#141a30', '#ece8e0'], kmrate: ['#161c2e', '#10152a', '#ece8e0'], usn: ['#8fa6c4', '#8296b2', '#232a3e'], flight: ['#5f6a4e', '#535d44', '#2a2a24'], kaiser: ['#6a6d58', '#525642', '#1e1c18'], sd: ['#666a66', '#16120f', '#16120f'], nsdap: ['#75705f', '#5e5a4c', '#1e1c18'], roman: ['#ece6d8', '#7a2a4a', '#7a2a4a'], robe: ['#9a2226', '#6a1418', '#6a1418'], guardia: ['#5a6548', '#4a543a', '#1e1c18'], bdu: ['#59603f', '#4a5236', '#26241a'], bundeswehr89: ['#63654f', '#565742', '#3d4132'], polizei: ['#46563f', '#3a4835', '#1e1c18'], ddrgrenze: ['#66675d', '#555b4d', '#292b25'], ddrnva: ['#666458', '#635e4d', '#29291e'], ddrzoll: ['#59615a', '#405447', '#262c26'], poilu: ['#8296ae', '#6c7f99', '#3a3428'],
+      ss: ['#5a5f4c', '#16120f', '#1e1c18'], frau: ['#4e463e', '#3e3832', '#2a2420'], ijn: ['#151a2a', '#0e1220', '#d8b450'], ijnrate: ['#1a2034', '#141a30', '#ece8e0'], kmrate: ['#161c2e', '#10152a', '#ece8e0'], ubt: ['#60655a', '#4d5247', '#2a2a24'], kmoff: ['#151b30', '#0f1426', '#d8b450'], usn: ['#8fa6c4', '#8296b2', '#232a3e'], flight: ['#5f6a4e', '#535d44', '#2a2a24'], kaiser: ['#6a6d58', '#525642', '#1e1c18'], sd: ['#666a66', '#16120f', '#16120f'], nsdap: ['#75705f', '#5e5a4c', '#1e1c18'], roman: ['#ece6d8', '#7a2a4a', '#7a2a4a'], robe: ['#9a2226', '#6a1418', '#6a1418'], guardia: ['#5a6548', '#4a543a', '#1e1c18'], bdu: ['#59603f', '#4a5236', '#26241a'], bundeswehr89: ['#63654f', '#565742', '#3d4132'], polizei: ['#46563f', '#3a4835', '#1e1c18'], ddrgrenze: ['#66675d', '#555b4d', '#292b25'], ddrnva: ['#666458', '#635e4d', '#29291e'], ddrzoll: ['#59615a', '#405447', '#262c26'], poilu: ['#8296ae', '#6c7f99', '#3a3428'],
       jgirl: ['#ece8de', '#1e2540', '#2b3350'], jboy: ['#7a6a46', '#665838', '#8a7a52'] }[o.side || 'pru']).slice();
-    const MOD = ['wehr', 'sov', 'us', 'tommy', 'jap', 'iraq', 'rum', 'ss', 'kaiser', 'sd', 'guardia', 'bdu', 'polizei', 'ddrgrenze', 'ddrzoll', 'ddrnva', 'bundeswehr89'].includes(o.side), NEW = MOD || ['nsdap', 'roman', 'robe', 'frau', 'navy', 'suit', 'work', 'usaf', 'astro', 'cosmo', 'lab', 'union', 'confed', 'ijn', 'ijnrate', 'kmrate', 'usn', 'flight', 'poilu', 'jgirl', 'jboy'].includes(o.side);
+    const MOD = ['wehr', 'sov', 'us', 'tommy', 'jap', 'iraq', 'rum', 'ss', 'kaiser', 'sd', 'guardia', 'bdu', 'polizei', 'ddrgrenze', 'ddrzoll', 'ddrnva', 'bundeswehr89'].includes(o.side), NEW = MOD || ['nsdap', 'roman', 'robe', 'frau', 'navy', 'suit', 'work', 'usaf', 'astro', 'cosmo', 'lab', 'union', 'confed', 'ijn', 'ijnrate', 'kmrate', 'ubt', 'kmoff', 'usn', 'flight', 'poilu', 'jgirl', 'jboy'].includes(o.side);
     if (o.side === 'flight' && !o.coat) C[0] = { usaf: '#5f6a4e', pvo: '#77745e', iaf: '#6a6c4a', irq: '#646a4c', jasdf: '#5a6450' }[o.air || 'usaf'];
     if (o.whites && (o.side === 'ijn' || o.side === 'usn')) { C[0] = '#eeebe2'; C[1] = '#e2ded4'; }
     if (o.side === 'confed' && o.butternut) C[0] = '#8c7148';
+    if (o.side === 'ubt' && o.leather) { C[0] = '#40372f'; C[1] = '#2e2721'; }  // U-boat grey-brown leather deck jacket
     const star = (sx, sy, r, col) => { c.fillStyle = col; c.beginPath(); for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, rr = k % 2 ? r * 0.42 : r; c.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } c.closePath(); c.fill(); };
     if (o.coat) C[0] = o.coat;  // e.g. the emperor's yellow robe
     const bob = Math.sin((t || 0) * 3 + (o.bob || 0)) * 3;
@@ -420,6 +429,30 @@ const K = {
       c.beginPath(); c.moveTo(-12, -118); c.lineTo(-24, -60); c.lineTo(-6, -66); c.lineTo(0, -112); c.lineTo(6, -66); c.lineTo(24, -60); c.lineTo(12, -118); c.closePath(); c.fill();
       c.fillStyle = '#f4f2ec'; [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(0, -116); c.lineTo(sd * 24, -128); c.lineTo(sd * 22, -102); c.closePath(); c.fill(); });  // white bow at the knot
       c.beginPath(); c.arc(0, -115, 6, 0, 7); c.fill();
+    } else if (o.side === 'ubt') {  // Kriegsmarine U-boat crewman at sea 1939-45: grey-green denim/"U-Boot-Päckchen" jacket over a dark roll-neck, or o.leather = grey-brown leather deck jacket; no insignia
+      c.fillStyle = '#2c2e30'; c.beginPath(); c.moveTo(-46, -206); c.lineTo(0, -132); c.lineTo(46, -206); c.closePath(); c.fill();  // dark roll-neck pullover in the open neck
+      c.fillStyle = '#3a3c3e'; c.beginPath(); c.moveTo(-42, -214); c.quadraticCurveTo(0, -204, 42, -214); c.lineTo(36, -192); c.quadraticCurveTo(0, -182, -36, -192); c.closePath(); c.fill();  // its rolled collar
+      c.fillStyle = C[1]; [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(sd * 44, -212); c.lineTo(sd * 118, -206); c.lineTo(sd * 66, -146); c.lineTo(sd * 2, -132); c.closePath(); c.fill(); });  // wide turned-down collar
+      c.strokeStyle = 'rgba(0,0,0,0.38)'; c.lineWidth = 3; [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(sd * 118, -206); c.lineTo(sd * 66, -146); c.lineTo(sd * 2, -132); c.stroke(); });
+      if (o.leather) {  // double-breasted leather jacket: two rows of dark buttons, worn shine, front edge
+        c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 4; c.beginPath(); c.moveTo(14, -132); c.lineTo(22, 20); c.stroke();
+        c.fillStyle = '#1c1814'; for (let i = 0; i < 3; i++) { [-1, 1].forEach(sd => { c.beginPath(); c.arc(sd * 40 + 8, -114 + i * 36, 7, 0, 7); c.fill(); }); }
+        c.strokeStyle = 'rgba(255,240,220,0.08)'; c.lineWidth = 6; [[-110, -150, -80, -60], [-94, -40, -60, 4], [64, -120, 90, -40]].forEach(([a1, b1, a2, b2]) => { c.beginPath(); c.moveTo(a1, b1); c.quadraticCurveTo((a1 + a2) / 2 + 10, (b1 + b2) / 2, a2, b2); c.stroke(); });
+        c.fillStyle = 'rgba(0,0,0,0.3)'; [-1, 1].forEach(sd => c.fillRect(sd * 84 - 26, -62, 52, 8));  // slash pocket welts
+      } else {  // denim jacket: flapped breast pockets, plain buttons, waistband
+        c.fillStyle = 'rgba(0,0,0,0.16)'; [-1, 1].forEach(sd => { c.fillRect(sd * 78 - 24, -128, 48, 48); c.fillStyle = 'rgba(0,0,0,0.3)'; c.fillRect(sd * 78 - 26, -130, 52, 12); c.fillStyle = 'rgba(0,0,0,0.16)'; });
+        c.strokeStyle = 'rgba(0,0,0,0.35)'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, -132); c.lineTo(0, -56); c.stroke();
+        c.fillStyle = '#3a3c36'; for (let i = 0; i < 3; i++) { c.beginPath(); c.arc(0, -114 + i * 24, 5, 0, 7); c.fill(); }
+        c.fillStyle = C[1]; c.fillRect(-160, -58, 320, 22); c.fillStyle = '#8a8a7c'; c.fillRect(-12, -56, 24, 18);  // waistband + buckle
+      }
+    } else if (o.side === 'kmoff') {  // Kriegsmarine officer / U-boat commander: navy-blue double-breasted reefer (Jackett), wide lapels, white shirt + black tie, two rows of gold buttons, gold sleeve rings under a star (o.stripes, default 2)
+      c.fillStyle = '#f2efe6'; c.beginPath(); c.moveTo(-40, -206); c.lineTo(0, -128); c.lineTo(40, -206); c.closePath(); c.fill();
+      c.fillStyle = '#0d0d10'; c.beginPath(); c.moveTo(-8, -200); c.lineTo(8, -200); c.lineTo(11, -146); c.lineTo(0, -132); c.lineTo(-11, -146); c.closePath(); c.fill();  // black tie
+      c.fillStyle = C[1]; [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(sd * 40, -208); c.lineTo(sd * 104, -206); c.lineTo(sd * 84, -172); c.lineTo(sd * 66, -168); c.lineTo(sd * 4, -100); c.closePath(); c.fill(); });  // notched lapels
+      c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 3; [-1, 1].forEach(sd => { c.beginPath(); c.moveTo(sd * 104, -206); c.lineTo(sd * 84, -172); c.lineTo(sd * 66, -168); c.lineTo(sd * 4, -100); c.stroke(); });
+      c.strokeStyle = 'rgba(0,0,0,0.45)'; c.lineWidth = 4; c.beginPath(); c.moveTo(4, -100); c.lineTo(26, 20); c.stroke();  // front edge of the double-breasted closure
+      c.fillStyle = C[2]; for (let i = 0; i < 3; i++) { [-1, 1].forEach(sd => { c.beginPath(); c.arc(sd * 38 + 6, -84 + i * 32, 6, 0, 7); c.fill(); }); }
+      c.fillStyle = C[2]; [-1, 1].forEach(sd => { const n = o.stripes ?? 2; for (let k = 0; k < n; k++) c.fillRect(sd * 104 - 16, -40 + k * 11, 30, 5); if (n) star(sd * 100, -56, 8, C[2]); });  // sleeve rings + line officer's star
     } else if (o.side === 'suit' || o.side === 'work') {  // jacket lapels; suit: white shirt and tie
       if (o.windowpane) {
         c.strokeStyle = o.windowpane; c.lineWidth = 3;
@@ -762,6 +795,25 @@ const K = {
       } else { c.fillStyle = '#d8b450'; c.beginPath(); c.arc(0, -400, 12, 0, 7); c.fill(); }
       if (o.side === 'wehr' && o.general) { c.strokeStyle = '#d8b450'; c.lineWidth = 4; c.beginPath(); c.moveTo(-88, -372); c.quadraticCurveTo(0, -362, 88, -372); c.moveTo(-88, -419); c.lineTo(88, -419); c.stroke(); }  // gold cord + piping
       if (o.side === 'sd') { c.fillStyle = '#c9ccc0'; c.beginPath(); c.moveTo(-30, -442); c.lineTo(0, -430); c.lineTo(30, -442); c.lineTo(0, -422); c.closePath(); c.fill(); c.beginPath(); c.arc(0, -397, 9, 0, 7); c.fill(); }
+    } else if (hat === 'whitecap') {  // Kriegsmarine U-boat commander's cap: WHITE top, black band, black visor, gold eagle hint + cockade in a gold wreath, gold chin cord (no swastika, no text)
+      c.fillStyle = '#0d0d10'; c.fillRect(-88, -420, 176, 52);
+      c.fillStyle = o.capCol || '#f1eee6'; c.beginPath(); c.moveTo(-88, -418); c.quadraticCurveTo(-150, -470, -60, -476); c.quadraticCurveTo(0, -470, 60, -476); c.quadraticCurveTo(150, -470, 88, -418); c.closePath(); c.fill();
+      c.strokeStyle = 'rgba(60,60,70,0.6)'; c.lineWidth = 3; c.stroke();
+      c.fillStyle = 'rgba(0,0,0,0.12)'; c.beginPath(); c.moveTo(-80, -420); c.quadraticCurveTo(0, -436, 80, -420); c.lineTo(88, -418); c.quadraticCurveTo(0, -428, -88, -418); c.closePath(); c.fill();  // crease of the soft crown
+      c.fillStyle = '#d8b450'; c.beginPath(); c.moveTo(-30, -448); c.lineTo(0, -436); c.lineTo(30, -448); c.lineTo(0, -428); c.closePath(); c.fill(); c.beginPath(); c.arc(0, -440, 5, 0, 7); c.fill();  // eagle hint
+      c.strokeStyle = '#d8b450'; c.lineWidth = 4; c.beginPath(); c.arc(0, -396, 17, 0.4, Math.PI - 0.4, true); c.stroke();  // oak wreath
+      c.fillStyle = '#16120f'; c.beginPath(); c.arc(0, -398, 11, 0, 7); c.fill(); c.fillStyle = '#f2efe6'; c.beginPath(); c.arc(0, -398, 7, 0, 7); c.fill(); c.fillStyle = '#b0302a'; c.beginPath(); c.arc(0, -398, 3.5, 0, 7); c.fill();  // black-white-red cockade
+      c.fillStyle = '#d8b450'; c.fillRect(-88, -378, 176, 4);  // gold chin cord
+      c.fillStyle = '#0a0a0c'; c.beginPath(); c.ellipse(0, -366, 100, 18, 0, 0, Math.PI); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, -366, 84, 10, 0, 0.5, Math.PI - 0.5); c.stroke();  // visor shine
+    } else if (hat === 'schiffchen') {  // Kriegsmarine Schiffchen (Bordmütze) side cap: navy blue, worn tilted to the right, flap dipping at the front, small yellow eagle hint + cockade
+      c.save(); c.translate(0, -400); c.rotate(0.07); c.translate(0, 400);
+      c.fillStyle = o.capCol || '#161c30'; c.beginPath(); c.moveTo(-98, -368); c.lineTo(-90, -414); c.quadraticCurveTo(-40, -446, 0, -448); c.quadraticCurveTo(40, -446, 90, -414); c.lineTo(98, -368); c.quadraticCurveTo(0, -384, -98, -368); c.closePath(); c.fill(); rim();
+      c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 4; c.beginPath(); c.moveTo(-94, -400); c.quadraticCurveTo(-40, -410, -18, -398); c.quadraticCurveTo(0, -386, 18, -398); c.quadraticCurveTo(40, -410, 94, -400); c.stroke();  // flap edge, dipping at the front
+      c.strokeStyle = 'rgba(210,205,195,0.25)'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, -446); c.lineTo(0, -424); c.stroke();  // crown seam
+      c.fillStyle = '#d8b450'; c.beginPath(); c.moveTo(-17, -420); c.lineTo(0, -414); c.lineTo(17, -420); c.lineTo(0, -408); c.closePath(); c.fill(); c.beginPath(); c.arc(0, -420, 3.5, 0, 7); c.fill();  // small eagle hint
+      c.fillStyle = '#f2efe6'; c.beginPath(); c.arc(0, -385, 6, 0, 7); c.fill(); c.fillStyle = '#b0302a'; c.beginPath(); c.arc(0, -385, 3, 0, 7); c.fill();  // cockade
+      c.restore();
     } else if (hat === 'robecap') {  // judge's round cap
       c.fillStyle = '#7a181c'; c.beginPath(); c.moveTo(-92, -366); c.lineTo(-98, -432); c.quadraticCurveTo(0, -458, 98, -432); c.lineTo(92, -366); c.quadraticCurveTo(0, -352, -92, -366); c.fill(); rim();
     } else if (hat === 'tricornio') {  // Guardia Civil patent-leather tricorne: low crown, flat upright back brim
@@ -830,7 +882,15 @@ const K = {
     }
     if (o.binos) { c.fillStyle = '#1a1a1a'; [-18, 18].forEach(bx => { c.beginPath(); c.ellipse(bx, -150, 14, 22, 0, 0, 7); c.fill(); }); c.strokeStyle = '#2a2420'; c.lineWidth = 3; c.beginPath(); c.moveTo(-30, -170); c.lineTo(-60, -210); c.moveTo(30, -170); c.lineTo(60, -210); c.stroke(); }
     if (o.rifle) { c.save(); c.translate(120, -40); c.rotate(-0.18); c.fillStyle = '#5a3a22'; c.fillRect(-9, -220, 18, 250); c.fillStyle = '#2e2e30'; c.fillRect(-4, -360, 8, 150); c.fillRect(6, -230, 16, 6); c.restore(); }
-    if (o.beard) { c.fillStyle = { grey: '#a19d96', white: '#ece8e0', dark: '#3e2c1f', black: '#252023', brown: '#654634', blond: '#a58458', auburn: '#743f30' }[o.hair || 'grey'] || '#a19d96'; c.beginPath(); c.moveTo(-34, -240); c.quadraticCurveTo(0, -150, 34, -240); c.quadraticCurveTo(0, -226, -34, -240); c.fill(); }
+    if (o.beard === 'stubble' || o.beard === 'short') {  // weeks at sea: 'stubble' = shadow + flecks on the jaw, 'short' = short full beard with sideburns (colour from o.hair)
+      const bc = { grey: '#a19d96', white: '#ece8e0', dark: '#3e2c1f', black: '#252023', brown: '#654634', blond: '#a58458', auburn: '#743f30' }[o.hair || 'dark'] || '#3e2c1f';
+      c.save(); egg(); c.clip(); c.fillStyle = bc;
+      const jaw = top => { c.beginPath(); c.moveTo(-112, -276); c.lineTo(-86, -276); c.quadraticCurveTo(-72, -248, -34, top); c.quadraticCurveTo(0, top + 5, 34, top); c.quadraticCurveTo(72, -248, 86, -276); c.lineTo(112, -276); c.lineTo(112, -208); c.quadraticCurveTo(0, -190, -112, -208); c.closePath(); },
+        rnd = k => { const v = Math.sin(k * 12.9898 + 78.233) * 43758.5453; return v - Math.floor(v); };  // fixed pseudo-random flecks
+      if (o.beard === 'short') { jaw(-244); c.fill(); c.strokeStyle = 'rgba(0,0,0,0.22)'; c.lineWidth = 2; c.stroke(); jaw(-244); c.clip(); c.fillStyle = 'rgba(0,0,0,0.3)'; for (let k = 0; k < 90; k++) c.fillRect(rnd(k) * 220 - 110, -276 + rnd(k + 0.5) * 72, 3, 4); }
+      else { c.globalAlpha = 0.3; jaw(-247); c.fill(); jaw(-247); c.clip(); c.globalAlpha = 0.55; for (let k = 0; k < 140; k++) c.fillRect(rnd(k) * 220 - 110, -276 + rnd(k + 0.5) * 72, 2.5, 2.5); }
+      c.globalAlpha = 1; c.restore();
+    } else if (o.beard) { c.fillStyle = { grey: '#a19d96', white: '#ece8e0', dark: '#3e2c1f', black: '#252023', brown: '#654634', blond: '#a58458', auburn: '#743f30' }[o.hair || 'grey'] || '#a19d96'; c.beginPath(); c.moveTo(-34, -240); c.quadraticCurveTo(0, -150, 34, -240); c.quadraticCurveTo(0, -226, -34, -240); c.fill(); }
     if (o.spear) { c.save(); c.translate(120, -40); c.fillStyle = '#6b4a2e'; c.fillRect(-6, -420, 12, 450); c.fillStyle = '#c9ccd0'; c.beginPath(); c.moveTo(-14, -420); c.lineTo(0, -500); c.lineTo(14, -420); c.closePath(); c.fill(); c.fillStyle = '#c0282d'; c.fillRect(-12, -420, 24, 16); c.restore(); }
     if (o.musket) { c.save(); c.translate(120, -40); c.rotate(-0.18); c.fillStyle = '#6b4a2e'; c.fillRect(-8, -230, 16, 260); c.fillStyle = '#9a978f'; c.fillRect(-4, -330, 8, 110); if (o.bayonet !== false) { c.fillStyle = '#d4d8dc'; c.fillRect(-3, -400, 6, 72); } c.restore(); }
     if (o.sabre) { c.save(); c.translate(115, -110); c.rotate(o.raise ? -2.2 : -0.35); c.fillStyle = '#d4d8dc'; c.fillRect(0, -4, 200, 8); c.fillStyle = '#e0bd5a'; c.fillRect(-16, -11, 20, 22); c.restore(); }
