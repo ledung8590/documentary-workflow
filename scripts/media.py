@@ -245,8 +245,8 @@ def preview(c, folder):
         url = c.get('preview') or (None if c.get('kind') == 'video' else c.get('download'))
         if not url and c.get('kind') == 'video' and c.get('download'):  # no poster (NARA): grab a frame over HTTP
             import subprocess
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', *_ua(c['download']), '-ss', '20', '-i', c['download'], '-frames:v', '1',
-                            '-vf', f'scale={PREVIEW_W}:-2', str(p)], check=True, capture_output=True, timeout=120)
+            _ff(['ffmpeg', '-v', 'error', '-y', *_ua(c['download']), '-ss', '20', '-i', c['download'], '-frames:v', '1',
+                            '-vf', f'scale={PREVIEW_W}:-2', str(p)], timeout=120)
             return p
         if not url:
             raise ValueError('no preview image')
@@ -291,10 +291,33 @@ def fetch_video(c, folder):
     raise last
 
 
+def _ff(cmd, timeout, check=True):
+    """subprocess.run for ffmpeg that really stops at timeout. `ffmpeg` here is a Chocolatey shim that starts the real
+    ffmpeg as a child: run(timeout=) kills only the shim, the child keeps the pipes open and run() then waits for ever
+    (film Manhattan 2026-12-10: a Commons webm cut hung 3 h). Kill the whole tree instead, then raise."""
+    import subprocess, sys
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    try:
+        out, err = p.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if sys.platform == 'win32':
+            subprocess.run(['taskkill', '/T', '/F', '/PID', str(p.pid)], capture_output=True)
+        else:
+            p.kill()
+        p.communicate()
+        raise
+    if check and p.returncode:
+        raise subprocess.CalledProcessError(p.returncode, cmd, out, err)
+    return subprocess.CompletedProcess(cmd, p.returncode, out, err)
+
+
 def _ua(src):
     """ffmpeg reading a reel over HTTP (NARA, multi-GB Commons files) must send our User-Agent: Wikimedia answers ffmpeg's
-    default one with a 4xx (film 126: 12 Lost Battalion cuts came out empty)."""
-    return ['-user_agent', UA] if str(src).startswith('http') else []
+    default one with a 4xx (film 126: 12 Lost Battalion cuts came out empty).
+    -rw_timeout: ffmpeg itself gives up when the connection stalls 60 s. subprocess timeout= is not enough here: `ffmpeg` is
+    a Chocolatey shim, the timeout kills only the shim, the real ffmpeg keeps the pipes open and run() waits for ever
+    (film Manhattan 2026-12-10: a Commons webm cut hung 3 h)."""
+    return ['-user_agent', UA, '-rw_timeout', '60000000'] if str(src).startswith('http') else []
 
 
 def clean_in(src, t_in, dur, look=10.0, fps=12):
@@ -303,8 +326,8 @@ def clean_in(src, t_in, dur, look=10.0, fps=12):
     import subprocess
     import numpy as np
     a = max(0.0, t_in - look)
-    raw = subprocess.run(['ffmpeg', '-v', 'error', *_ua(src), '-ss', f'{a:.3f}', '-i', str(src), '-t', f'{dur + 2 * look:.3f}', '-an',
-                          '-vf', f'fps={fps},scale=160:90,format=gray', '-f', 'rawvideo', '-'], capture_output=True, timeout=600).stdout
+    raw = _ff(['ffmpeg', '-v', 'error', *_ua(src), '-ss', f'{a:.3f}', '-i', str(src), '-t', f'{dur + 2 * look:.3f}', '-an',
+                          '-vf', f'fps={fps},scale=160:90,format=gray', '-f', 'rawvideo', '-'], timeout=600, check=False).stdout
     x = np.frombuffer(raw, np.uint8)
     n = len(x) // (160 * 90)
     if n < 2:
@@ -324,9 +347,9 @@ def clean_in(src, t_in, dur, look=10.0, fps=12):
 def fetch_range(src, start, dur, out):
     """Cut [start, start+dur] of a local video to an H.264/AAC intermediate."""
     import subprocess
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', *_ua(src), '-ss', f'{start:.3f}', '-i', str(src), '-t', f'{dur:.3f}',
+    _ff(['ffmpeg', '-v', 'error', '-y', *_ua(src), '-ss', f'{start:.3f}', '-i', str(src), '-t', f'{dur:.3f}',
                     '-vf', 'scale=trunc(iw*sar/2)*2:trunc(ih/2)*2,setsar=1', '-c:v', 'libx264', '-crf', '16', '-preset', 'veryfast', '-pix_fmt', 'yuv420p',  # the renderer ignores SAR: square the pixels (film 92: a 352x480 20:11 film drew as a narrow column)
-                    '-c:a', 'aac', '-ar', '48000', '-ac', '2', str(out)], check=True, capture_output=True, timeout=600)
+                    '-c:a', 'aac', '-ar', '48000', '-ac', '2', str(out)], timeout=600)
     return out
 
 
