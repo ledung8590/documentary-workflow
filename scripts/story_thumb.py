@@ -6,6 +6,8 @@ and where each text line sits, its size, alignment and tilt. The text is never t
 
   PY scripts/story_thumb.py spec.json out.jpg
 
+Picture only (user 2026-12-10, current default for stories): "text": false, no "lines"; torn edges and aging stay.
+
 spec: {"image": path,
        "lines": [{"text": "LỆCH 1 NỐT?", "xy": [640, 40], "h": 150, "align": "center"},
                  {"text": "ĐÀ LẠT 1969", "xy": [1220, 560], "h": 64, "align": "right", "tone": "grey", "angle": -3}],
@@ -125,8 +127,10 @@ def main():
         lines.append({'text': spec['hook'], 'xy': [x, y], 'h': h1})
         if spec.get('sub'):
             lines.append({'text': spec['sub'], 'xy': [x + 4, y + h1 * 1.5], 'h': h2, 'tone': 'grey'})  # room for the next line's accents
-    if not lines:
-        sys.exit('spec has no text: give "lines" (docs/STORY_MODE.md step 9)')
+    if spec.get('text') is False:  # user 2026-12-10: story thumbnails are picture only, no hook text, until the user says otherwise
+        lines = []
+    elif not lines:
+        sys.exit('spec has no text: give "lines", or "text": false for a picture-only thumbnail (docs/STORY_MODE.md step 9)')
     for ln in lines:
         fill = (196, 194, 188) if ln.get('tone') == 'grey' else (232, 230, 224)   # the two fixed tones of the channel's look
         stencil_line(im, ln['xy'], ln['text'], ln.get('h', 110), fill, align=ln.get('align', 'left'), angle=ln.get('angle', 0))
