@@ -6,7 +6,8 @@ and where each text line sits, its size, alignment and tilt. The text is never t
 
   PY scripts/story_thumb.py spec.json out.jpg
 
-Picture only (user 2026-12-10, current default for stories): "text": false, no "lines"; torn edges and aging stay.
+Picture only (user 2026-12-10, current default for stories): "text": false, no "lines". No black torn border by default
+(user 2026-12-10); "border": true brings it back.
 
 spec: {"image": path,
        "lines": [{"text": "LỆCH 1 NỐT?", "xy": [640, 40], "h": 150, "align": "center"},
@@ -35,12 +36,12 @@ def photo(path):
     return ImageOps.colorize(im, (10, 9, 8), (238, 232, 220))
 
 
-def aged(im):
-    """Paper texture, dark torn border, a few scratches and fold lines."""
+def aged(im, border=False):
+    """Paper texture, a few scratches; the dark torn border only when asked (user 2026-12-10: "sao có viền đen làm gì")."""
     px = Image.effect_noise((W, H), 28).convert('L').filter(ImageFilter.GaussianBlur(0.6))
     im = Image.blend(im, ImageOps.colorize(px, (60, 56, 50), (200, 194, 182)), 0.10)
     edge = Image.new('L', (W, H), 0); d = ImageDraw.Draw(edge)
-    for side in range(4):  # ragged border: random-depth bites along each edge
+    for side in (range(4) if border else ()):  # ragged border: random-depth bites along each edge
         for k in range(0, (W if side % 2 == 0 else H), 6):
             depth = int(abs(rng.gauss(0, 1)) * 10 + 6 + (rng.random() < 0.04) * rng.randint(10, 40))
             if side == 0: d.rectangle((k, 0, k + 6, depth), fill=255)
@@ -119,7 +120,7 @@ def main():
     rng.seed(spec.get('seed', 7))   # another seed moves the random scratches (e.g. off the hero's face)
     im = photo(spec['image'])
     if spec.get('aged', True):  # off when the base image is already a damaged print (GEM [STYLE] prompt)
-        im = aged(im)
+        im = aged(im, border=spec.get('border', False))
     lines = list(spec.get('lines', []))
     if spec.get('hook'):  # old two-line form
         x, y = spec.get('hook_xy', [56, 300])
