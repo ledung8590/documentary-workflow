@@ -105,7 +105,7 @@ def main(job):
                     if share > 0.03:
                         bad_c.append(round(share * 100, 1))
         if bad_g:
-            print(f'!! {s}: ground {bad_g[0]} is not the {name} look ({lk["bg"] if kind == "scene" else "flat land/sea: render with the look, no satellite"}): use the default background / L.C.bg, not a fixed colour'); warn += 1
+            print(f'!! {s}: ground {bad_g[0]} is not the {name} look ({lk["bg"] if kind == "scene" else "flat land/sea: render with the look, no satellite"}): use the default background / L.C.bg, not a fixed colour; a full-bleed room or night scene gets SCENE.plate = true (drawn as a plate on the paper, film 6)'); warn += 1
         if bad_c:
             print(f'!! {s}: {max(bad_c)} % of the frame in colours outside the {name} palette: use L.C.accent / accent2 / highlight'); warn += 1
         js = d / 'scenes' / (Path(s).stem[len('scene-'):] + '.js')

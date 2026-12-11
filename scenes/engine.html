@@ -41,8 +41,20 @@ window.renderAt = (t) => {
   const c = document.getElementById('c').getContext('2d');
   c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
   L.background(c, SCENE.bg || 'brown', t);
+  const vig = L.LOOK ? Math.min(SCENE.vignette ?? 0.55, L.LOOK.vignette) : (SCENE.vignette ?? 0.55);
+  if (SCENE.plate) {  // full-bleed picture (room, night sea) as a printed plate on the look's paper: margin of ground all round (lookcheck ground, film 6)
+    const m = typeof SCENE.plate === 'number' ? SCENE.plate : 0.09, W = c.canvas.width, H = c.canvas.height;
+    c.save(); c.translate(W * m, H * m); c.scale(1 - 2 * m, 1 - 2 * m);
+    c.beginPath(); c.rect(0, 0, W, H); c.clip();
+    L.background(c, SCENE.bg || 'brown', t);
+    c.save(); SCENE.draw(c, t, L); c.restore();
+    L.vignette(c, vig); c.restore();
+    c.save(); c.strokeStyle = L.FG ? L.FG(0.55) : 'rgba(40,40,40,0.55)'; c.lineWidth = 3;
+    c.strokeRect(W * m, H * m, W * (1 - 2 * m), H * (1 - 2 * m)); c.restore();
+    return;
+  }
   c.save(); SCENE.draw(c, t, L); c.restore();
-  L.vignette(c, L.LOOK ? Math.min(SCENE.vignette ?? 0.55, L.LOOK.vignette) : (SCENE.vignette ?? 0.55));
+  L.vignette(c, vig);
 };
 </script>
 </body></html>

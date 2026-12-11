@@ -927,7 +927,12 @@ const K = {
       else if (a === 'head') { sleeve([[-100, -170], [-160, -270], [-112, -350]]); sleeve([[100, -170], [160, -270], [112, -350]]); }
       else if (a === 'binoculars') {
         sleeve([[-100, -170], [-110, -240], [-44, -282]]); sleeve([[100, -170], [110, -240], [44, -282]]);
-        c.fillStyle = '#1a1a1a'; [-30, 30].forEach(bx => { c.beginPath(); c.roundRect(bx - 22, -320, 44, 52, 10); c.fill(); }); c.fillRect(-10, -306, 20, 18);
+        // binocular barrels seen from the front: grey body, pale rim, glass with a glint (the old black blocks read as sunglasses, film 6)
+        c.fillStyle = '#4b5157'; c.fillRect(-12, -306, 24, 18);
+        [-32, 32].forEach(bx => { c.fillStyle = '#4b5157'; c.beginPath(); c.roundRect(bx - 24, -324, 48, 58, 12); c.fill();
+          c.strokeStyle = '#9aa1a6'; c.lineWidth = 4; c.beginPath(); c.arc(bx, -296, 17, 0, Math.PI * 2); c.stroke();
+          c.fillStyle = '#7f98a8'; c.beginPath(); c.arc(bx, -296, 14, 0, Math.PI * 2); c.fill();
+          c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath(); c.arc(bx - 5, -301, 4.5, 0, Math.PI * 2); c.fill(); });
       }
       else if (a === 'phone') { sleeve([[100, -170], [160, -230], [112, -280]]); c.fillStyle = '#1a1a1a'; c.save(); c.translate(116, -286); c.rotate(-0.5); c.beginPath(); c.roundRect(-10, -48, 20, 96, 9); c.fill(); c.restore(); }
       else if (a === 'raise') { sleeve([[100, -170], [150, -300], [160, -430]]); }
