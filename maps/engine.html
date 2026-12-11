@@ -38,8 +38,37 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = x => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
 const lerp = (a, b, t) => a + (b - a) * t;
 
+// relative luminance / contrast (WCAG) and an HSL lightness search that keeps the hue
+const rgbOf = c => { let m; if ((m = c.match(/^#([0-9a-f]{6})$/i))) { const n = parseInt(m[1], 16); return [n >> 16, (n >> 8) & 255, n & 255, 1]; }
+  if ((m = c.match(/rgba?\(([^)]+)\)/))) { const [r, g, b, a = 1] = m[1].split(',').map(Number); return [r, g, b, a]; } return null; };
+const lum = ([r, g, b]) => [r, g, b].map(v => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+  .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+function hsl2rgb(h, s, l) { const k = n => (n + h / 30) % 12, a = s * Math.min(l, 1 - l);
+  return [0, 8, 4].map(n => Math.round(255 * (l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1))))); }
+function rgb2hsl([r, g, b]) { r /= 255; g /= 255; b /= 255; const mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  if (!d) return [0, 0, l]; const s = d / (1 - Math.abs(2 * l - 1));
+  const h = mx === r ? ((g - b) / d + 6) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return [h * 60, s, l]; }
+function legible(c, lk) {
+  // 8-digit hex is an explicit author colour: kept. Others move to the nearest lightness inside the band that contrasts
+  // with land and sea by lk.mark_contrast (or to the best compromise when no such band exists).
+  const q = typeof c === 'string' && rgbOf(c); if (!q) return c;
+  const Ll = lum(rgbOf(lk.land)), Ls = lum(rgbOf(lk.sea)), T = lk.mark_contrast, worst = rgb => Math.min(ratio(lum(rgb), Ll), ratio(lum(rgb), Ls));
+  if (worst(q) >= T) return c;
+  const [h, sat] = rgb2hsl(q), lo = Math.min(Ll, Ls), hi = Math.max(Ll, Ls);
+  let target = Math.max(T * (lo + 0.05) - 0.05, 0), top = (hi + 0.05) / T - 0.05;  // luminance band [target, top]
+  if (target > top) target = Math.sqrt((lo + 0.05) * (hi + 0.05)) - 0.05;
+  else if (lum(q) > top) target = top;
+  target += lum(q) > target ? -0.004 : 0.004;  // a hair inside the band
+  let a = 0, b = 1; for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (lum(hsl2rgb(h, sat, m)) < target) a = m; else b = m; }
+  const [r, g, bl] = hsl2rgb(h, sat, (a + b) / 2), hex = '#' + [r, g, bl].map(v => v.toString(16).padStart(2, '0')).join('');
+  return q[3] < 1 ? hexA(hex, q[3]) : hex;
+}
+
 window.setup = async (s) => {
   scene = s;
+  // a bare number as a zone fill is the fill's opacity in the zone's own stroke colour (film 6: fill 0.08-0.14 drew dark blocks)
+  s.layers.forEach(e => { if (e.kind === 'zone' && typeof e.fill === 'number') { e.fillOp = e.fill; delete e.fill; } });
   if (s.base === 'satellite') s.look = null;  // look films use both: flat atlas maps and the old 3D satellite maps (user 2026-11-14, reference 0:39)
   if (s.look && s.look !== 'none') {
     const all = await (await fetch('/assets/looks.json')).json(); LK = all[s.look] ? Object.assign({ name: s.look }, all[s.look]) : null;
@@ -58,6 +87,14 @@ window.setup = async (s) => {
       const to = sat < 0.18 ? LK.fg : (h < 35 || h >= 330) ? LK.accent2 : h < 75 ? LK.highlight : h < 170 ? '#5E7A4E' : LK.accent;
       return al < 1 ? hexA(to, al) : to; };
     s.layers.forEach(e => ['color', 'fill', 'wall', 'accent'].forEach(k => { if (e[k]) e[k] = toLook(e[k]); }));
+    // marks must read on BOTH land and sea (paper: cream land, navy sea). A navy route (#26466d -> accent) vanished into the
+    // sea and grey zones turned to ink on film 6 (17/17 maps hand-fixed): lift or darken the mark's lightness, hue kept,
+    // until its contrast with land and sea reaches the look's mark_contrast. Looks without the key (dark) are unchanged.
+    if (LK.mark_contrast) {
+      const DEF = { route: AMBER, arrow: RED, pulse: RED, zone: WHITE };
+      s.layers.forEach(e => { if (!(e.kind in DEF)) return; e.color = legible(e.color || DEF[e.kind], LK);
+        for (const k of ['fill', 'wall']) if (typeof e[k] === 'string') e[k] = legible(e[k], LK); });
+    }
   }
   const c0 = s.camera[0];
   const z = Math.min(...s.camera.map(k => k.zoom)), res = z >= 4 ? '10m' : '50m';
@@ -123,7 +160,16 @@ window.setup = async (s) => {
   map.addLayer({ id: 'abody', type: 'fill-extrusion', source: 'abody',
     paint: { 'fill-extrusion-color': ['get', 'color'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-base': ['get', 'b'],
              'fill-extrusion-opacity': 0.93, 'fill-extrusion-vertical-gradient': true } });
+  if (LK && LK.mark_casing) {  // a thin pale casing under every mark: lost on the pale land, a crisp edge on the dark sea
+    const C = LK.mark_casing;
+    map.addLayer({ id: 'zcase', type: 'line', source: 'zline', layout: { 'line-join': 'round' },
+      paint: { 'line-color': C, 'line-width': 9, 'line-opacity': ['*', 0.9, ['get', 'op']] } }, 'zline');
+    map.addLayer({ id: 'rcase', type: 'line', source: 'route', layout: { 'line-cap': 'round', 'line-join': 'round' },
+      paint: { 'line-color': C, 'line-width': 12, 'line-opacity': ['*', 0.9, ['get', 'op']] } }, 'route');
+  }
   if (LK) { map.addLayer({ id: 'aflat', type: 'fill', source: 'abody', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.95 } }); map.setPaintProperty('abody', 'fill-extrusion-opacity', 0); }  // flat printed arrows, no lit 3D faces
+  if (LK && LK.mark_casing) map.addLayer({ id: 'acase', type: 'line', source: 'abody', layout: { 'line-join': 'round' },
+    paint: { 'line-color': LK.mark_casing, 'line-width': 6, 'line-opacity': 0.9 } }, 'aflat');
   if (LK) { map.setPaintProperty('aglow', 'line-opacity', 0); map.setPaintProperty('zext', 'fill-extrusion-opacity', 0); map.setPaintProperty('abody', 'fill-extrusion-vertical-gradient', false); }
   if (!LK) try { map.setSky({ 'sky-color': '#1d2329', 'horizon-color': '#6b747b', 'fog-color': '#4a535a', 'sky-horizon-blend': 0.7,
                      'horizon-fog-blend': 0.55, 'fog-ground-blend': 0.75, 'atmosphere-blend': 0.6 }); } catch (e) {}
@@ -226,7 +272,7 @@ function zone(e, t) {
   FEAT.zline.push(line(geoPartial(ring, ease(p)), { color: col, op: out }));
   const f = ease((t - e.t - (e.draw ?? 1.4) * 0.7) / 0.8) * out;
   if (f > 0) {
-    FEAT.zfill.push(poly(ring, { fill: e.fill || 'rgba(120,150,215,1)', op: 0.42 * f }));
+    FEAT.zfill.push(poly(ring, { fill: e.fill || (e.fillOp != null ? col : 'rgba(120,150,215,1)'), op: (e.fillOp ?? 0.42) * f }));
     FEAT.zext.push(poly(ring, { color: e.wall || e.fill || '#7896d7', h: (e.height ?? 380) * f }));
   }
 }
@@ -287,7 +333,9 @@ function pulse(e, t) {
   const g = fx.createRadialGradient(x, y, 0, x, y, 70); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)');
   fx.globalAlpha = 0.55 * out; fx.fillStyle = g; fx.beginPath(); fx.arc(x, y, 70, 0, 7); fx.fill();
   for (let i = 0; i < 3; i++) { const ph = ((t - e.t) * 0.9 + i / 3) % 1;
-    fx.globalAlpha = (1 - ph) * out; fx.strokeStyle = col; fx.lineWidth = 4; fx.beginPath(); fx.arc(x, y, 12 + ph * 90, 0, 7); fx.stroke(); }
+    fx.globalAlpha = (1 - ph) * out;
+    if (LK && LK.mark_casing) { fx.strokeStyle = LK.mark_casing; fx.lineWidth = 8; fx.beginPath(); fx.arc(x, y, 12 + ph * 90, 0, 7); fx.stroke(); }
+    fx.strokeStyle = col; fx.lineWidth = 4; fx.beginPath(); fx.arc(x, y, 12 + ph * 90, 0, 7); fx.stroke(); }
   fx.restore();
 }
 

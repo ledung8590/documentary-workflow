@@ -1,5 +1,5 @@
 {
-  "_doc": "One look per archival film (brief.json \"look\", default paper). Read by scenes/lib.js, maps/engine.html and scripts/render.py. User 2026-11-14 after the 通史3 reference: one colour family for the whole film, vintage book graphics, real photos as framed exhibits. Colours as hex; every scene, map, card and overlay draws only from its look. Roles: fg text/lines, fg2 secondary text, panel tag boxes, accent the calm second colour (paper navy), accent2 the one mark colour (muted red: arrows, rules, dots), highlight a rare gold.",
+  "_doc": "One look per archival film (brief.json \"look\", default paper). Read by scenes/lib.js, maps/engine.html and scripts/render.py. User 2026-11-14 after the 通史3 reference: one colour family for the whole film, vintage book graphics, real photos as framed exhibits. Colours as hex; every scene, map, card and overlay draws only from its look. Roles: fg text/lines, fg2 secondary text, panel tag boxes, accent the calm second colour (paper navy), accent2 the one mark colour (muted red: arrows, rules, dots), highlight a rare gold. mark_contrast (paper): routes, arrows, pulses and zones on maps are moved in lightness (hue kept) until they contrast this much with both land and sea; 8-digit hex colours are kept as written. mark_casing (paper): a thin pale edge under routes, zone outlines, arrows and pulse rings, invisible on land and crisp on the dark sea.",
   "paper": {
     "bg": "#E6DFCC",
     "bg2": "#D8CFB6",
@@ -12,6 +12,8 @@
     "highlight": "#B8862B",
     "land": "#E9E2CF",
     "sea": "#22375A",
+    "mark_contrast": 2.4,
+    "mark_casing": "#EFEADC",
     "shadow": "rgba(60,48,30,0.28)",
     "font_title": "serif",
     "font_body": "serif",
