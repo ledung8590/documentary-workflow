@@ -266,6 +266,7 @@ def test_only_changed_shots_are_reviewed_again(tmp_path, monkeypatch):
     tl['look'] = 'dark'                                                          # a film-wide change is a new draft: all shots
     import os, time
     os.utime(d / 'render' / 'picture.mp4', (time.time() + 60, time.time() + 60))  # ... and a new render
+    os.utime(d / 'qa' / 'sheets-seen.txt', (time.time() - 60, time.time() - 60))  # the old record predates the new sheets (Windows mtimes can tie within one test)
     assert G.shot_sheets(d, tl, state) and made[-1] == ('shots', None)
 
 

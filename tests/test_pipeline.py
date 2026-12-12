@@ -156,6 +156,9 @@ def test_thumbnail_hero_japanese_names():
     v = ('指揮を執るのは、第2軍司令官、フィリップ・ペタンです。ペタンは肺炎でした。首相のブリアンは黙りました。', '')
     mv = thumbcheck.military_people(*v)
     assert mv.get('ペタン') == 2 and 'ブリアン' not in mv
+    # a place before a civil post is not a person (film 7: マルタ総督のメシュエン卿 ranked "マルタ" above Satō)
+    m7 = ('佐藤皐蔵少将です。佐藤少将は出発しました。マルタ総督のメシュエン卿が観閲しました。マルタ、マルタ、マルタ。', '')
+    assert 'マルタ' not in thumbcheck.people(*m7) and thumbcheck.people(*m7)['佐藤'] == 2
 
 
 def test_thumbnail_era_matches_the_film():

@@ -130,6 +130,8 @@ JA_STOP = {'海軍', '陸軍', '大正', '明治', '昭和', '日本', '英国',
 
 def ja_names(rx, text):
     for m in rx.finditer(text):
+        if text[m.end():m.end() + 1] == 'の' and re.search(r'(?:総督|首相|外相|総理|大統領)$', m.group(0)):
+            continue  # a place before a civil post (マルタ総督のメシュエン卿, film 7): the person comes after の
         s = surname(m.group(1))
         if s and s not in JA_STOP and not s.endswith(('軍', '隊', '国', '団')):
             yield s

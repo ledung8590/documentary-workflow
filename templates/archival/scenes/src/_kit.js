@@ -807,7 +807,7 @@ const K = {
       c.fillStyle = '#8a7a4a'; c.beginPath(); c.ellipse(0, -398, 98, 52, 0, Math.PI, 0); c.lineTo(98, -372); c.lineTo(-98, -372); c.fill(); rim();
       c.fillStyle = '#4a3a24'; c.beginPath(); c.ellipse(0, -368, 94, 14, 0, 0, Math.PI); c.fill(); star(0, -404, 15, '#e0bd5a');
     } else if (hat === 'peaked' || hat === 'polcap') {  // officer's peaked cap: band colour + badge by side
-      const top = o.capCol || (o.whites && (o.side === 'ijn' || o.side === 'navy') ? '#eeebe2' : null) || { ijn: '#151a2a', usaf: '#3a4b6e', wehr: '#5b6150', sd: '#666a66', nsdap: '#75705f', sov: '#6e6844', us: '#6b6440', navy: '#ece8e0', jap: '#8a7a4a', tommy: '#7a6a48', rum: '#6e6244', kaiser: '#6a6d58', poilu: '#7d90aa', polizei: '#46563f', ddrnva: '#696458', ddrgrenze: '#686b61', ddrzoll: '#58615a' }[o.side] || '#2a2a2e';
+      const top = o.capCol || (o.whites && (o.side === 'ijn' || o.side === 'navy') ? '#eeebe2' : null) || (o.rn ? '#151a2a' : null) || { ijn: '#151a2a', usaf: '#3a4b6e', wehr: '#5b6150', sd: '#666a66', nsdap: '#75705f', sov: '#6e6844', us: '#6b6440', navy: '#ece8e0', jap: '#8a7a4a', tommy: '#7a6a48', rum: '#6e6244', kaiser: '#6a6d58', poilu: '#7d90aa', polizei: '#46563f', ddrnva: '#696458', ddrgrenze: '#686b61', ddrzoll: '#58615a' }[o.side] || '#2a2a2e';
       const band = { ijn: '#0a0a0c', usaf: '#16120f', wehr: '#3d4a3a', sd: '#16120f', nsdap: '#4a3a2a', sov: '#c0282d', navy: '#16120f', jap: '#c0282d', tommy: '#5a4a30', rum: '#3a2c1e', kaiser: '#b0302a', poilu: '#2a3450', ddrnva: '#424038', ddrgrenze: '#414941', ddrzoll: '#31483a' }[o.side] || '#3a3a30';
       c.fillStyle = band; c.fillRect(-88, -420, 176, 52); c.fillStyle = top; c.beginPath(); c.moveTo(-88, -418); c.quadraticCurveTo(-150, -470, -60, -476); c.quadraticCurveTo(0, -470, 60, -476); c.quadraticCurveTo(150, -470, 88, -418); c.closePath(); c.fill(); rim();
       c.fillStyle = '#16120f'; c.beginPath(); c.ellipse(0, -366, 100, 18, 0, 0, Math.PI); c.fill();
@@ -822,6 +822,12 @@ const K = {
       else if (o.side === 'ijn') {  // IJN cap badge: gold anchor inside a ring of cherry-blossom leaves
         c.fillStyle = '#d8b450'; for (let k = 0; k < 7; k++) { const a = Math.PI * (0.15 + k * 0.7 / 6) * 2 - Math.PI * 0.2; c.beginPath(); c.ellipse(Math.cos(a + Math.PI / 2) * 20, -396 + Math.sin(a + Math.PI / 2) * 20, 6, 4, a, 0, 7); c.fill(); }
         c.beginPath(); c.arc(0, -418, 7, 0, 7); c.fill(); c.strokeStyle = '#d8b450'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -410); c.lineTo(0, -386); c.moveTo(-9, -404); c.lineTo(9, -404); c.stroke(); c.beginPath(); c.arc(0, -394, 10, 0.3, Math.PI - 0.3); c.stroke();
+      } else if (o.side === 'navy' && o.rn) {  // Royal Navy officer (o.rn, film 7, 1917): gold laurel wreath around a fouled anchor under a crown, gold chin strap
+        c.strokeStyle = '#d8b450'; c.lineWidth = 4; c.beginPath(); c.arc(0, -396, 17, 0.5, Math.PI - 0.5, true); c.stroke();
+        c.fillStyle = '#d8b450'; for (let k = 0; k < 6; k++) { const a = Math.PI * (0.62 + k * 0.15); [-1, 1].forEach(sd => { c.beginPath(); c.ellipse(sd * Math.cos(a) * -19, -396 + Math.sin(a) * -19, 5, 3, a, 0, 7); c.fill(); }); }
+        c.lineWidth = 3; c.beginPath(); c.moveTo(0, -408); c.lineTo(0, -386); c.moveTo(-7, -403); c.lineTo(7, -403); c.stroke(); c.beginPath(); c.arc(0, -390, 7, 0.3, Math.PI - 0.3); c.stroke();
+        c.beginPath(); c.moveTo(-10, -416); c.lineTo(-10, -424); c.lineTo(-5, -419); c.lineTo(0, -427); c.lineTo(5, -419); c.lineTo(10, -424); c.lineTo(10, -416); c.closePath(); c.fill();  // crown
+        c.fillRect(-88, -376, 176, 5);
       } else if (o.side === 'navy') {  // US Navy officer: gold eagle with spread wings over a silver shield, gold chin strap
         c.fillStyle = '#d8b450'; c.beginPath(); c.moveTo(-36, -414); c.quadraticCurveTo(-14, -392, 0, -404); c.quadraticCurveTo(14, -392, 36, -414); c.quadraticCurveTo(14, -400, 0, -394); c.quadraticCurveTo(-14, -400, -36, -414); c.fill();
         c.beginPath(); c.arc(0, -410, 6, 0, 7); c.fill(); c.fillStyle = '#c9ccd0'; c.beginPath(); c.moveTo(-9, -398); c.lineTo(9, -398); c.lineTo(9, -388); c.lineTo(0, -380); c.lineTo(-9, -388); c.closePath(); c.fill();
